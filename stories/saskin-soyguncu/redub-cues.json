@@ -1,0 +1,35 @@
+{
+  "DUR": 30,
+  "cues": [
+    {
+      "t": 0.1,
+      "type": "whoosh",
+      "dur": 0.45
+    },
+    {
+      "t": 5,
+      "type": "cut",
+      "dur": 0.3
+    },
+    {
+      "t": 10,
+      "type": "whoosh",
+      "dur": 0.45
+    },
+    {
+      "t": 14.8,
+      "type": "lock",
+      "dur": 0.6
+    },
+    {
+      "t": 19.8,
+      "type": "shimmer",
+      "dur": 2.2
+    },
+    {
+      "t": 24.7,
+      "type": "whoosh",
+      "dur": 0.45
+    }
+  ]
+}
