@@ -7,6 +7,7 @@ import { groupWords, drawCaption } from './captions.js';
 const q = new URLSearchParams(location.search);
 const STORY = q.get('story') || 'is-odasi';
 const SCALE = parseFloat(q.get('scale') || '1');
+const DRAFT = q.get('profile') === 'draft';
 const W = Math.round(1080 * SCALE), H = Math.round(1920 * SCALE);
 
 const glc = document.getElementById('gl'), out = document.getElementById('out');
@@ -28,7 +29,14 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(50, W / H, .1, 400);
 const ctx = { THREE, scene, cam, renderer, W, H, words: words.words, env, fps: story.FPS || 30 };
 await story.setup(ctx);
-const post = new Post(renderer, W, H);
+// Only preview/draft uses smaller shadow maps; final output retains the original look.
+if (DRAFT) scene.traverse(o => {
+  if (o.isLight && o.castShadow && o.shadow) {
+    const s = o.shadow.mapSize;
+    s.set(Math.min(s.x, 1024), Math.min(s.y, 1024));
+  }
+});
+const post = new Post(renderer, W, H, { lensSamples: DRAFT ? 24 : 40 });
 
 function one(t) {
   const look = story.frame(t, ctx) || {};
@@ -37,7 +45,8 @@ function one(t) {
 }
 window.render = (t) => {
   const look = story.frame(t, ctx) || {};
-  const n = look.blur ? Math.max(2, Math.round(look.blur)) : 1;
+  const requested = look.blur ? Math.max(2, Math.round(look.blur)) : 1;
+  const n = DRAFT ? Math.min(4, requested) : requested;
   if (n === 1) { post.render(scene, cam, look); g.globalAlpha = 1; g.drawImage(glc, 0, 0); }
   else {
     // motion blur: average sub-frames across the shutter (180°)
