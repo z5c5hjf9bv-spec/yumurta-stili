@@ -1,0 +1,12 @@
+{
+  "duration": 5,
+  "phrases": [
+    {
+      "start": 0.05,
+      "end": 4.7,
+      "text": "Bu kurye, çantasındaki tavşanın bütün şehri birbirine katacağını bilmiyordu.",
+      "voice": "tr-TR-AhmetNeural",
+      "rate": "+12%"
+    }
+  ]
+}
