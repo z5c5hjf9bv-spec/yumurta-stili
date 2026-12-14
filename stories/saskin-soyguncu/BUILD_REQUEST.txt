@@ -1,1 +1,3 @@
 Render request: 30 seconds, draft 540x960, 30 fps, Turkish audio, cloud only.
+
+Retry after artifact upload path correction; cloud render only.
