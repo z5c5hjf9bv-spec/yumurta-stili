@@ -1,0 +1,69 @@
+name: Yumurta Shorts - Video üret
+on:
+  workflow_dispatch:
+    inputs:
+      quality:
+        description: 'Video kalitesi'
+        required: true
+        default: 'draft'
+        type: choice
+        options:
+          - draft
+          - hd
+          - full
+      story:
+        description: 'Hikaye klasoru (ornek: is-odasi)'
+        required: true
+        default: 'is-odasi'
+        type: string
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      STORY: ${{ inputs.story }}
+      QUALITY: ${{ inputs.quality }}
+      YUMURTA_CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Kurulum
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libgl1 libegl1
+          npm install --prefix engine
+          python -m pip install numpy
+          google-chrome --version
+      - name: Hikayeyi kontrol et
+        shell: bash
+        run: |
+          [[ "$STORY" =~ ^[a-zA-Z0-9_-]+$ ]]
+          test -f "stories/$STORY/story.js"
+          test -f "stories/$STORY/voice/voice.wav"
+      - name: Ses ve video
+        working-directory: engine
+        shell: bash
+        run: |
+          case "$QUALITY" in
+            draft) scale=0.5 ;;
+            hd) scale=0.6666666666666666 ;;
+            full) scale=1 ;;
+            *) exit 1 ;;
+          esac
+          node render.mjs "$STORY" --cues
+          python audio/mix.py "../stories/$STORY"
+          node render.mjs "$STORY" --scale="$scale" --name=yumurta-shorts
+          ffprobe -v error -show_streams "../stories/$STORY/out/yumurta-shorts.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yumurta-shorts-video
+          path: stories/${{ inputs.story }}/out/yumurta-shorts.mp4
+          if-no-files-found: error
+          retention-days: 7
