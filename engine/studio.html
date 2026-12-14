@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Yumurta Shorts | Canlı stüdyo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111827;color:#f8fafc;font:16px system-ui,sans-serif}main{max-width:780px;margin:auto;padding:20px}h1{font-size:24px;margin:0}p{color:#cbd5e1;font-size:14px;line-height:1.5}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.screen{background:#030712;border:1px solid #334155;border-radius:16px;overflow:hidden}#out{width:100%;display:block;aspect-ratio:9/16}#gl{position:absolute;left:-99999px}section{display:grid;gap:12px}button,a.download,select{font:inherit;border:1px solid #475569;background:#1e293b;color:#fff;padding:12px;border-radius:10px;text-decoration:none;text-align:center}button.primary{background:#facc15;color:#111827;font-weight:700;border-color:#facc15}button:disabled{opacity:.45}input[type=range]{width:100%;accent-color:#facc15}#status{overflow-wrap:anywhere;min-height:44px}#download[hidden]{display:none}video{width:100%;max-height:400px}small{color:#94a3b8} @media(max-width:600px){main{padding:14px}.layout{grid-template-columns:1fr}.screen{max-width: min(100%, 290px);margin:auto;width:100%}}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script></head>
+<body><main><h1>🥚 Yumurta Shorts</h1><p>Canlı 3B sahne · GPU destekli önizleme ve video kaydı</p><div class="layout"><div class="screen"><canvas id="gl"></canvas><canvas id="out"></canvas></div><section>
+<label>Hikâye <select id="story"><option value="is-odasi">İs Odası</option></select></label>
+<label>Görüntü kalitesi <select id="quality"><option value="0.5">540p — Dengeli</option><option value="0.3333333333">360p — Hızlı</option><option value="0.6666666667">720p — Yüksek</option></select></label>
+<small id="stats">Motor yükleniyor...</small><input type="range" id="seek" min="0" max="1" value="0" step="0.01" disabled aria-label="Video zamanı"><small id="time">0.0 / 0.0 sn</small>
+<button id="play" disabled>Oynat</button><button id="record" class="primary" disabled>Video kaydet</button><button id="stop" disabled>Kaydı bitir</button>
+<p id="status" role="status">Sahne hazırlanıyor...</p><a id="download" class="download" hidden>Videoyu kaydet</a><video id="result" controls playsinline hidden></video>
+<small>Canlı kayıt cihazın hızına bağlıdır; düşük FPS'de kare atlanabilir. Kesin 30 FPS ve en yüksek kalite için GitHub render motorunu kullan.</small>
+</section></div></main><script type="module" src="./src/studio.js"></script></body></html>
