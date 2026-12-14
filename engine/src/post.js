@@ -137,7 +137,7 @@ void main(){
 }`;
 
 export class Post {
-  constructor(renderer, W, H) {
+  constructor(renderer, W, H, { lensSamples = 40 } = {}) {
     this.r = renderer; this.W = W; this.H = H;
     const mk = (depth) => {
       const rt = new THREE.WebGLRenderTarget(W, H, { samples: depth ? 0 : 0, type: THREE.HalfFloatType });
@@ -165,7 +165,7 @@ export class Post {
       inkNear: { value: 3.4 * W / 1080 }, inkFar: { value: 2.2 * W / 1080 }, inkStrength: { value: .95 },
       depthThresh: { value: .022 }, normalThresh: { value: .3 }, fogInk: { value: .45 },
     });
-    this.lens = quad(LENS_FRAG, {
+    this.lens = quad(LENS_FRAG.replace('const int N = 40;', `const int N = ${lensSamples === 24 ? 24 : 40};`), {
       tColor: { value: null }, tDepth: { value: null }, res: { value: res }, near: { value: .1 }, far: { value: 400 },
       focus: { value: 5 }, cocMax: { value: 0 }, range: { value: 6 },
     });
@@ -207,9 +207,11 @@ export class Post {
     const lu = this.lens.m.uniforms;
     lu.tColor.value = this.rtInk.texture; lu.tDepth.value = this.rtWorld.depthTexture; lu.near.value = cam.near; lu.far.value = cam.far;
     lu.focus.value = look.focus ?? 5; lu.cocMax.value = (look.coc ?? 0) * sx; lu.range.value = look.range ?? 6;
-    r.setRenderTarget(this.rtLens); r.render(this.lens.s, this.fsCam);
+    // The shader returns an unmodified sample below 0.6 px. Skip the entire pass when even the largest near blur is below that threshold.
+    const useLens = Math.abs(lu.cocMax.value) * 1.7 >= 0.6;
+    if (useLens) { r.setRenderTarget(this.rtLens); r.render(this.lens.s, this.fsCam); }
 
-    const cu = this.comp.m.uniforms; cu.tWorld.value = this.rtLens.texture; cu.tChars.value = this.rtChars.texture;
+    const cu = this.comp.m.uniforms; cu.tWorld.value = useLens ? this.rtLens.texture : this.rtInk.texture; cu.tChars.value = this.rtChars.texture;
     r.setRenderTarget(this.rtComp); r.render(this.comp.s, this.fsCam);
     // bloom: bright pass into level 0, then each level = the level above blurred across and down (a free downsample)
     const bu = this.bright.m.uniforms, ku = this.blur.m.uniforms, B = this.bl;
