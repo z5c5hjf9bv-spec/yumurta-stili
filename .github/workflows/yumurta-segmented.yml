@@ -2,7 +2,7 @@ name: Yumurta Shorts - Parçalı video üret
 on:
   push:
     branches: [main]
-    paths: ['stories/saskin-soyguncu/BUILD_REQUEST.txt']
+    paths: ['stories/*/BUILD_REQUEST.txt']
   workflow_dispatch:
     inputs:
       story:
@@ -20,7 +20,7 @@ permissions:
   contents: read
   actions: read
 env:
-  STORY: ${{ inputs.story || 'saskin-soyguncu' }}
+  STORY: ${{ inputs.story || 'robotun-ilk-gunu' }}
   QUALITY: ${{ inputs.quality || 'draft' }}
   YUMURTA_CI: '1'
 jobs:
@@ -28,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
+      story: ${{ steps.select.outputs.story }}
       matrix: ${{ steps.plan.outputs.matrix }}
       scale: ${{ steps.plan.outputs.scale }}
       profile: ${{ steps.plan.outputs.profile }}
@@ -40,6 +41,176 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Hikaye seç
+        id: select
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" == push ]]; then
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+            mapfile -t requests < <(git diff --name-only "$BEFORE" HEAD | grep -E '^stories/[a-zA-Z0-9_-]+/BUILD_REQUEST\.txt ^[a-zA-Z0-9_-]+$ ]]
+          test -f "stories/$STORY/story.js"
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          npm install --prefix engine
+          python -m pip install numpy
+          if test -f "stories/$STORY/prepare_voice.py"; then
+            if ! command -v espeak-ng >/dev/null; then
+              sudo apt-get update
+              sudo apt-get install -y espeak-ng
+            fi
+            python "stories/$STORY/prepare_voice.py"
+          fi
+          test -f "stories/$STORY/voice/voice.wav"
+          node --check engine/render.mjs
+          node --check "stories/$STORY/story.js"
+      - name: Kare planı ve ses
+        id: plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$QUALITY" in
+            preview|draft) scale=0.5; profile=draft; preset=veryfast ;;
+            hd) scale=0.6666666666666666; profile=final; preset=medium ;;
+            full) scale=1; profile=final; preset=slow ;;
+            *) exit 1 ;;
+          esac
+          mkdir -p .render-input/audio
+          (cd engine && node render.mjs "$STORY" --cues --scale="$scale" --profile="$profile" && python audio/mix.py "../stories/$STORY")
+          matrix=$(python engine/checkpoints.py plan "stories/$STORY/audio/cues.json" "$QUALITY" .render-input/plan.json)
+          cp -a "stories/$STORY/voice" .render-input/voice
+          cp "stories/$STORY/audio/mix.wav" .render-input/audio/mix.wav
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "scale=$scale" >> "$GITHUB_OUTPUT"
+          echo "profile=$profile" >> "$GITHUB_OUTPUT"
+          echo "preset=$preset" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-input
+          path: .render-input/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          compression-level: 1
+  render:
+    needs: plan
+    name: Parça ${{ matrix.id }} (kare ${{ matrix.start }}-${{ matrix.end }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      STORY: ${{ needs.plan.outputs.story }}
+      PART: ${{ matrix.id }}
+      START: ${{ matrix.start }}
+      END: ${{ matrix.end }}
+      SCALE: ${{ needs.plan.outputs.scale }}
+      PROFILE: ${{ needs.plan.outputs.profile }}
+      PRESET: ${{ needs.plan.outputs.preset }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: render-input
+          path: .render-input
+      - name: Hazırlık
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          mkdir -p "stories/$STORY/voice" .render-parts
+          cp -a .render-input/voice/. "stories/$STORY/voice/"
+      - name: Tamamlanan parçayı önbellekten geri yükle
+        id: checkpoint
+        uses: actions/cache/restore@v4
+        with:
+          path: .render-parts/part-${{ matrix.id }}.mp4
+          key: ys-segment-v1-${{ runner.os }}-${{ github.sha }}-${{ env.STORY }}-${{ env.QUALITY }}-${{ matrix.start }}-${{ matrix.end }}
+      - name: Parçayı doğrula veya render et
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=".render-parts/part-$PART.mp4"
+          if test -f "$file" && python engine/checkpoints.py check .render-input/plan.json "$PART" "$file"; then
+            echo "Yedekten geri yüklendi: $PART"
+          else
+            rm -f "$file"
+            npm install --prefix engine
+            (cd engine && node render.mjs "$STORY" --silent --start-frame="$START" --end-frame="$END" --scale="$SCALE" --profile="$PROFILE" --preset="$PRESET" --name="part-$PART")
+            cp "stories/$STORY/out/part-$PART.mp4" "$file"
+            python engine/checkpoints.py check .render-input/plan.json "$PART" "$file"
+          fi
+      - name: Tamamlanan parçayı yedekle
+        uses: actions/cache/save@v4
+        if: steps.checkpoint.outputs.cache-hit != 'true'
+        continue-on-error: true
+        with:
+          path: .render-parts/part-${{ matrix.id }}.mp4
+          key: ${{ steps.checkpoint.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-part-${{ matrix.id }}
+          path: .render-parts/part-${{ matrix.id }}.mp4
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          compression-level: 0
+  join:
+    name: MP4 birleştirme ve kontrol
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: render-input
+          path: .render-input
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: render-part-*
+          merge-multiple: true
+          path: .render-parts
+      - name: Videoyu birleştir
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python engine/checkpoints.py join .render-input/plan.json .render-parts .render-input/audio/mix.wav output/yumurta-shorts.mp4
+          ffprobe -v error -show_streams output/yumurta-shorts.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yumurta-shorts-video
+          path: output/yumurta-shorts.mp4
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          compression-level: 0
+)
+            [[ "${#requests[@]}" == 1 ]]
+            STORY=$(basename "$(dirname "${requests[0]}")")
+          fi
+          [[ "$STORY" =~ ^[a-zA-Z0-9_-]+$ ]]
+          echo "STORY=$STORY" >> "$GITHUB_ENV"
+          echo "story=$STORY" >> "$GITHUB_OUTPUT"
       - name: Hazırlık
         shell: bash
         run: |
