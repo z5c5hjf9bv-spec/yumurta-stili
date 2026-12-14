@@ -70,7 +70,10 @@ jobs:
           fi
           npm install --prefix engine
           python -m pip install numpy
-          if test -f "stories/$STORY/prepare_voice.py"; then
+          if test -f "stories/$STORY/dialogue.json"; then
+            python -m pip install "edge-tts==7.4.2"
+            python engine/audio/prepare_neural.py "stories/$STORY"
+          elif test -f "stories/$STORY/prepare_voice.py"; then
             if ! command -v espeak-ng >/dev/null; then
               sudo apt-get update
               sudo apt-get install -y espeak-ng
