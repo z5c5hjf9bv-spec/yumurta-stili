@@ -6,8 +6,8 @@ Bu sürüm orijinal yumurta-stili motorunu korur; ChatGPT/Codex ile hikâye ve s
 
 1. [Actions sayfasını aç](https://github.com/z5c5hjf9bv-spec/yumurta-stili/actions).
 2. Fork üzerinde Actions kapalıysa GitHub'ın etkinleştirme düğmesine bas.
-3. **Yumurta Shorts - Video üret** iş akışını seç.
-4. **Run workflow** → branch: main, story: is-odasi, quality: draft → **Run workflow**.
+3. **Yumurta Shorts - Parçalı video üret** iş akışını seç.
+4. **Run workflow** → branch: main, story: saskin-soyguncu, quality: draft → **Run workflow**.
 5. İşlem başarıyla bittiğinde ilgili çalıştırmayı aç, Artifacts bölümünden **yumurta-shorts-video** arşivini indir. Arşivde MP4 bulunur.
 
 | Kalite | Çözünürlük |
@@ -42,3 +42,12 @@ Telefon veya bilgisayarda gerçek zamanlı WebGL oynatma ve tarayıcı destekliy
 İlk yayın: GitHub Settings → Pages → Build and deployment → Source: GitHub Actions. Sonra Actions → Yumurta Shorts - Web yayını → Run workflow. Başarıdan sonra Pages adresinden stüdyo açılır. Yerelde npm install sonrasında node engine/serve.mjs ve /engine/studio.html yolunu kullan.
 
 Canlı modda 512 piksel gölge haritası sınırı ve tek hareket alt karesi kullanılır. Cihaz yavaşsa kareler atlanabilir; final için orijinal kare hassasiyetli motoru kullan. Safari dahil cihazlarda kayıt desteği ve performans henüz test edilmemiştir.
+
+## Parçalı bulut render (v0.4)
+
+- Yeni iş akışı: `.github/workflows/yumurta-segmented.yml`. Eski tek parça iş akışı manuel yedek olarak kalır.
+- 30 saniyelik bir video 30 FPS'te altı adet 150 karelik parçaya bölünür. Aynı anda en fazla üç GitHub sunucusu çalışır. Çok uzun videolarda 256 matris işi sınırına göre parça boyutu büyür.
+- Her parça ayrı H.264 MP4 olarak üretilir, ffprobe ile kare sayısı, çözünürlük ve FPS doğrulanır. Parçalar ayrı artifact olarak 7 gün saklanır ve mümkünse Actions cache'e kaydedilir.
+- Hata durumunda aynı çalıştırmada **Re-run failed jobs** kullanın. Başarılı parçaların tekrar hesaplanması gerekmez; başarısız parçanın önbelleği mevcutsa o da tekrar kullanılabilir. Cache süresiz depolama değildir; farklı kod revizyonları için yanlış parça kullanmamak amacıyla anahtar kod SHA'sını, hikâyeyi, kaliteyi ve kare aralığını içerir.
+- Son işlem parçaları sıralı olarak birleştirir, video akışını yeniden kodlamaz, orijinal ses miksini yalnızca bir kez ekler. Son dosyanın tam kare sayısı kontrol edilir.
+- Telefon sadece kontrol ve izleme için kullanılır; render işlemleri GitHub sunucularında gerçekleşir. Bu sürümün uçtan uca paralel renderı henüz doğrulanmamıştır.
