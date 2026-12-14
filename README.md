@@ -1,6 +1,8 @@
-# yumurta-stili
+# Yumurta Shorts
 
-**3B bir dünyada 2B yumurta kafalı karakterler. Claude ile, koddan, kare kare.**
+**3B dünyada 2B yumurta kafalı karakterler — ChatGPT / Codex ile animasyon üretimi.**
+
+Yumurta Shorts, MIT lisanslı [yumurta-stili](https://github.com/kodlaciz/yumurta-stili) projesinden geliştirilir. Orijinal motor ve lisans korunur. Mobil üretim için [Yumurta Shorts kullanım rehberi](YUMURTA_SHORTS.md).
 
 Bu repo, 10–35 milyon izlenen "yumurta kafa" animasyonlu hikâye Shorts'larının stilini **ölçerek** yeniden üretir:
 
