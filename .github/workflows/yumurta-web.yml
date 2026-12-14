@@ -1,0 +1,47 @@
+name: Yumurta Shorts - Web yayını
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: yumurta-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Web stüdyosunu hazırla
+        run: |
+          npm install --prefix engine
+          node --check engine/src/studio.js
+          node --check engine/src/main.js
+          node --check engine/src/post.js
+          node --check stories/is-odasi/story.js
+          mkdir -p site/engine/node_modules site/stories
+          cp -r engine/src site/engine/
+          cp engine/studio.html site/engine/
+          cp -r engine/node_modules/three site/engine/node_modules/
+          cp -r stories/is-odasi site/stories/
+          rm -rf site/stories/is-odasi/out site/stories/is-odasi/audio
+          printf '%s\n' '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=engine/studio.html"><a href="engine/studio.html">Yumurta Shorts stüdyosunu aç</a>' > site/index.html
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Yayınla
+        id: deployment
+        uses: actions/deploy-pages@v4
