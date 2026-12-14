@@ -1,0 +1,58 @@
+name: Yumurta Shorts - Görsel kalite testi
+on:
+  push:
+    branches: [main]
+    paths: ['stories/yanlis-teslimat-test/QUALITY_REQUEST.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      YUMURTA_CI: '1'
+      STORY: yanlis-teslimat-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Hazırlık ve doğal Türkçe ses
+        run: |
+          set -euo pipefail
+          npm install --prefix engine
+          python -m pip install numpy "edge-tts==7.4.2"
+          node --check "stories/$STORY/story.js"
+          node --check engine/src/toon.js
+          python engine/audio/prepare_neural.py "stories/$STORY"
+      - name: Önce kalite kareleri
+        run: |
+          cd engine
+          node render.mjs "$STORY" --stills=0.1,1.1,2.1,3.2,4.6 --scale=0.6666666666666666 --profile=final --cols=5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yanlis-teslimat-kalite-kareleri
+          path: stories/yanlis-teslimat-test/out/stills/
+          retention-days: 7
+          if-no-files-found: error
+      - name: 150 kare HD animasyon
+        run: |
+          cd engine
+          node render.mjs "$STORY" --silent --scale=0.6666666666666666 --profile=final --preset=fast --crf=16 --name=quality
+      - name: Ses ekle ve doğrula
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          ffmpeg -v error -y -i "stories/$STORY/out/quality.mp4" -i "stories/$STORY/voice/voice.wav" -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -af apad -t 5 -movflags +faststart output/Yanlis_Teslimat_HD.mp4
+          ffprobe -v error -show_streams -show_format output/Yanlis_Teslimat_HD.mp4
+          ffmpeg -v error -i output/Yanlis_Teslimat_HD.mp4 -af volumedetect -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yanlis-teslimat-hd-test
+          path: output/Yanlis_Teslimat_HD.mp4
+          retention-days: 7
+          if-no-files-found: error
