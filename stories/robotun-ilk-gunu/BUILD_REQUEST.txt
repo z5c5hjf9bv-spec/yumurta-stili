@@ -1,1 +1,3 @@
 30 seconds; draft; 540x960; 30 FPS; 6 segments; Turkish audio; cloud only.
+
+Retry after workflow syntax fix.
