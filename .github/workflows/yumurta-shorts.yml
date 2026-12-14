@@ -1,5 +1,8 @@
 name: Yumurta Shorts - Video üret
 on:
+  push:
+    branches: [main]
+    paths: ['stories/saskin-soyguncu/BUILD_REQUEST.txt']
   workflow_dispatch:
     inputs:
       quality:
@@ -22,10 +25,10 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
-      STORY: ${{ inputs.story }}
-      QUALITY: ${{ inputs.quality }}
+      STORY: ${{ inputs.story || 'saskin-soyguncu' }}
+      QUALITY: ${{ inputs.quality || 'draft' }}
       YUMURTA_CI: '1'
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +52,13 @@ jobs:
         run: |
           [[ "$STORY" =~ ^[a-zA-Z0-9_-]+$ ]]
           test -f "stories/$STORY/story.js"
+          if test -f "stories/$STORY/prepare_voice.py"; then
+            if ! command -v espeak-ng >/dev/null; then
+              sudo apt-get update
+              sudo apt-get install -y espeak-ng
+            fi
+            python "stories/$STORY/prepare_voice.py"
+          fi
           test -f "stories/$STORY/voice/voice.wav"
       - name: Ses ve video
         working-directory: engine
@@ -65,6 +75,7 @@ jobs:
           node --check render.mjs
           node --check src/main.js
           node --check src/post.js
+          node --check "../stories/$STORY/story.js"
           node render.mjs "$STORY" --cues --scale="$scale" --profile="$profile"
           python audio/mix.py "../stories/$STORY"
           node render.mjs "$STORY" --scale="$scale" --profile="$profile" --preset="$preset" --name=yumurta-shorts "${extra[@]}"
