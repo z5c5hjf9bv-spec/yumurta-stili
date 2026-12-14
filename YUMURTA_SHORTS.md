@@ -12,11 +12,12 @@ Bu sürüm orijinal yumurta-stili motorunu korur; ChatGPT/Codex ile hikâye ve s
 
 | Kalite | Çözünürlük |
 |---|---|
+| preview | 540 × 960 (ilk 5 saniye) |
 | draft | 540 × 960 |
 | hd | 720 × 1280 |
 | full | 1080 × 1920 |
 
-İş akışı mevcut hikâyelerin sesini, müziğini ve efektlerini kullanır. GitHub'ın barındırılan çalıştırıcılarına, kullanım sınırlarına ve yazılım WebGL performansına bağlıdır. İlk çalıştırma henüz doğrulanmamıştır; önce draft seç.
+İş akışı mevcut hikâyelerin sesini, müziğini ve efektlerini kullanır. GitHub'ın barındırılan çalıştırıcılarına, kullanım sınırlarına ve yazılım WebGL performansına bağlıdır. İlk olarak preview seç. Taslak ve önizlemede daha az hareket bulanıklığı örneği, 1024 piksel gölge haritası sınırı ve hızlı FFmpeg kodlama kullanılır. Full HD orijinal efektleri korur. Ses ve video adımında ilerleme yüzdesi ve kare/saniye loglanır. Optimize edilmiş sürümün gerçek hız kazancı henüz ölçülmemiştir.
 
 ## Yeni hikâyeler
 
