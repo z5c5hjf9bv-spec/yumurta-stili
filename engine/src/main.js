@@ -7,7 +7,8 @@ import { groupWords, drawCaption } from './captions.js';
 const q = new URLSearchParams(location.search);
 const STORY = q.get('story') || 'is-odasi';
 const SCALE = parseFloat(q.get('scale') || '1');
-const DRAFT = q.get('profile') === 'draft';
+const LIVE = q.get('profile') === 'live';
+const DRAFT = LIVE || q.get('profile') === 'draft';
 const W = Math.round(1080 * SCALE), H = Math.round(1920 * SCALE);
 
 const glc = document.getElementById('gl'), out = document.getElementById('out');
@@ -20,7 +21,8 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.shadowMap.autoUpdate = false;        // post.js refreshes the shadow maps once per frame, in the world pass
 const g = out.getContext('2d');
 
-const base = `/stories/${STORY}/`;
+if (!/^[a-zA-Z0-9_-]+$/.test(STORY)) throw new Error('Geçersiz hikâye adı');
+const base = new URL(`../../stories/${STORY}/`, import.meta.url).href;
 const story = await import(base + 'story.js');
 const words = await (await fetch(base + (story.WORDS || 'voice/words.json'))).json();
 const env = await (await fetch(base + (story.ENV || 'voice/env.json'))).json().catch(() => []);
@@ -33,7 +35,8 @@ await story.setup(ctx);
 if (DRAFT) scene.traverse(o => {
   if (o.isLight && o.castShadow && o.shadow) {
     const s = o.shadow.mapSize;
-    s.set(Math.min(s.x, 1024), Math.min(s.y, 1024));
+    const limit = LIVE ? 512 : 1024;
+    s.set(Math.min(s.x, limit), Math.min(s.y, limit));
   }
 });
 const post = new Post(renderer, W, H, { lensSamples: DRAFT ? 24 : 40 });
@@ -46,7 +49,7 @@ function one(t) {
 window.render = (t) => {
   const look = story.frame(t, ctx) || {};
   const requested = look.blur ? Math.max(2, Math.round(look.blur)) : 1;
-  const n = DRAFT ? Math.min(4, requested) : requested;
+  const n = LIVE ? 1 : DRAFT ? Math.min(4, requested) : requested;
   if (n === 1) { post.render(scene, cam, look); g.globalAlpha = 1; g.drawImage(glc, 0, 0); }
   else {
     // motion blur: average sub-frames across the shutter (180°)
@@ -61,4 +64,5 @@ window.render = (t) => {
 };
 window.__meta = { DUR: story.DUR, FPS: story.FPS || 30, NAME: story.NAME || STORY, W, H, CUES: story.CUES || [] };
 window.__ready = true;
-if (!q.has('capture')) { const t0 = performance.now(); const loop = () => { window.render(((performance.now() - t0) / 1000) % story.DUR); requestAnimationFrame(loop); }; loop(); }
+window.dispatchEvent(new Event('yumurta-ready'));
+if (!q.has('capture') && !q.has('studio')) { const t0 = performance.now(); const loop = () => { window.render(((performance.now() - t0) / 1000) % story.DUR); requestAnimationFrame(loop); }; loop(); }
