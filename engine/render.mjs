@@ -31,7 +31,7 @@ await page.goto(`http://127.0.0.1:${port}/engine/index.html?story=${story}&captu
 await page.waitForFunction(() => window.__ready, { timeout: 120000 });
 const meta = await page.evaluate(() => window.__meta);
 fs.mkdirSync(path.join(SD, 'audio'), { recursive: true });
-fs.writeFileSync(path.join(SD, 'audio', 'cues.json'), JSON.stringify({ DUR: meta.DUR, cues: meta.CUES }, null, 1));
+fs.writeFileSync(path.join(SD, 'audio', 'cues.json'), JSON.stringify({ DUR: meta.DUR, FPS: meta.FPS, W: meta.W, H: meta.H, cues: meta.CUES }, null, 1));
 if (args.cues) { console.log('cues written'); await browser.close(); server.close(); process.exit(0); }
 const grab = async t => {
   const url = await page.evaluate(t => { window.render(t); return document.getElementById('out').toDataURL('image/png'); }, t);
@@ -52,7 +52,11 @@ if (args.stills) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', filt, '-q:v', '3', sheet]);
   console.log('sheet', sheet);
 } else {
-  const FPS = meta.FPS, from = +(args.from || 0), to = Math.min(meta.DUR, +(args.to || meta.DUR)), N = Math.round((to - from) * FPS);
+  const FPS = meta.FPS, total = Math.round(meta.DUR * FPS);
+  const frameMode = args['start-frame'] !== undefined || args['end-frame'] !== undefined;
+  const start = +(args['start-frame'] ?? 0), end = +(args['end-frame'] ?? total);
+  if (frameMode && (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > total || end <= start)) throw new Error('Geçersiz kare aralığı');
+  const from = frameMode ? start / FPS : +(args.from || 0), to = frameMode ? end / FPS : Math.min(meta.DUR, +(args.to || meta.DUR)), N = frameMode ? end - start : Math.round((to - from) * FPS);
   if (!Number.isFinite(N) || N < 1 || from < 0) throw new Error('Geçersiz render aralığı');
   console.log(`Render: ${meta.W}x${meta.H}, ${N} kare, profil=${profile}, preset=${preset}`);
   const name = args.name || meta.NAME + (scale !== 1 ? `_x${scale}` : '');
@@ -61,7 +65,7 @@ if (args.stills) {
     '-c:v', 'libx264', '-preset', preset, '-crf', String(args.crf || 16), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t1 = Date.now();
   for (let i = 0; i < N; i++) {
-    const buf = await grab(from + i / FPS);
+    const buf = await grab(frameMode ? (start + i) / FPS : from + i / FPS);
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
     if (i === 0 || (i + 1) % 30 === 0 || i + 1 === N) {
       const sec = (Date.now() - t1) / 1000;
@@ -73,7 +77,7 @@ if (args.stills) {
   console.log(`\n${N} frames in ${((Date.now() - t1) / 1000).toFixed(1)} s`);
   const mix = path.join(SD, 'audio', 'mix.wav');
   const final = path.join(OUT, name + '.mp4');
-  if (fs.existsSync(mix)) {
+  if (!args.silent && fs.existsSync(mix)) {
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-ss', String(from), '-t', String(to - from), '-i', mix, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', final]);
     fs.unlinkSync(silent);
   } else fs.renameSync(silent, final);
