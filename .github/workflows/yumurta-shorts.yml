@@ -83,6 +83,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: yumurta-shorts-video
-          path: stories/${{ inputs.story }}/out/yumurta-shorts.mp4
+          path: stories/${{ env.STORY }}/out/yumurta-shorts.mp4
           if-no-files-found: error
           retention-days: 7
