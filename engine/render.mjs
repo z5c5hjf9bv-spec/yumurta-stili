@@ -13,6 +13,9 @@ const args = Object.fromEntries(process.argv.slice(3).map(a => a.replace(/^--/, 
 const story = process.argv[2] || 'is-odasi';
 const SD = path.join(here, '..', 'stories', story), OUT = path.join(SD, 'out'); fs.mkdirSync(OUT, { recursive: true });
 const scale = +(args.scale || 1);
+const profile = args.profile || 'final';
+if (!['draft', 'final'].includes(profile)) throw new Error('Geçersiz render profili');
+const preset = args.preset || (profile === 'draft' ? 'veryfast' : 'slow');
 const CHROME = findChrome();
 const ANGLE = process.platform === 'win32' ? ['--use-angle=d3d11'] : process.platform === 'darwin' ? ['--use-angle=metal'] : [];
 
@@ -24,7 +27,7 @@ const page = await browser.newPage();
 page.on('pageerror', e => console.log('PAGEERROR', e.message));
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('CONSOLE', m.text()); });
 await page.setViewport({ width: 540, height: 960 });
-await page.goto(`http://127.0.0.1:${port}/engine/index.html?story=${story}&capture=1&scale=${scale}`, { waitUntil: 'load' });
+await page.goto(`http://127.0.0.1:${port}/engine/index.html?story=${story}&capture=1&scale=${scale}&profile=${profile}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__ready, { timeout: 120000 });
 const meta = await page.evaluate(() => window.__meta);
 fs.mkdirSync(path.join(SD, 'audio'), { recursive: true });
@@ -49,16 +52,21 @@ if (args.stills) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', filt, '-q:v', '3', sheet]);
   console.log('sheet', sheet);
 } else {
-  const FPS = meta.FPS, from = +(args.from || 0), to = +(args.to || meta.DUR), N = Math.round((to - from) * FPS);
+  const FPS = meta.FPS, from = +(args.from || 0), to = Math.min(meta.DUR, +(args.to || meta.DUR)), N = Math.round((to - from) * FPS);
+  if (!Number.isFinite(N) || N < 1 || from < 0) throw new Error('Geçersiz render aralığı');
+  console.log(`Render: ${meta.W}x${meta.H}, ${N} kare, profil=${profile}, preset=${preset}`);
   const name = args.name || meta.NAME + (scale !== 1 ? `_x${scale}` : '');
   const silent = path.join(OUT, name + '_video.mp4');
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', String(args.crf || 16), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', '-preset', preset, '-crf', String(args.crf || 16), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t1 = Date.now();
   for (let i = 0; i < N; i++) {
     const buf = await grab(from + i / FPS);
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
-    if (i % 30 === 0) process.stdout.write(`frame ${i}/${N}  ${((Date.now() - t1) / 1000).toFixed(0)} s\r`);
+    if (i === 0 || (i + 1) % 30 === 0 || i + 1 === N) {
+      const sec = (Date.now() - t1) / 1000;
+      console.log(`Render ${((i + 1) / N * 100).toFixed(1)}% | ${i + 1}/${N} kare | ${((i + 1) / Math.max(sec, .001)).toFixed(2)} kare/sn | ${sec.toFixed(1)} sn`);
+    }
   }
   ff.stdin.end(); const exitCode = await new Promise(r => ff.on('close', r));
   if (exitCode !== 0) throw new Error(`FFmpeg render başarısız: ${exitCode}`);
