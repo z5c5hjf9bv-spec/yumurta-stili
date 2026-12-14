@@ -33,3 +33,12 @@ ChatGPT/Codex senaryo, karakterler ve story.js hazırlarken SKILL.md, STIL_KITAB
 - [ ] Önizleme, kalite kontrolü ve video arşivi
 
 Orijinal LICENSE dosyasını koruyun. Referans karelerini yayımlamayın.
+
+
+## Canlı stüdyo (v0.3)
+
+Telefon veya bilgisayarda gerçek zamanlı WebGL oynatma ve tarayıcı destekliyorsa sesli video kaydı. 360×640, 540×960 ve 720×1280 seçenekleri. Kaydırma çubuğu, duraklatma, FPS göstergesi ve yerel video indirme. MP4 desteklenmezse WebM kullanılır. Mevcut canlı mod anlatıcı sesini kullanır; müzik ve efekt miksi kesin kareli bulut renderında korunur.
+
+İlk yayın: GitHub Settings → Pages → Build and deployment → Source: GitHub Actions. Sonra Actions → Yumurta Shorts - Web yayını → Run workflow. Başarıdan sonra Pages adresinden stüdyo açılır. Yerelde npm install sonrasında node engine/serve.mjs ve /engine/studio.html yolunu kullan.
+
+Canlı modda 512 piksel gölge haritası sınırı ve tek hareket alt karesi kullanılır. Cihaz yavaşsa kareler atlanabilir; final için orijinal kare hassasiyetli motoru kullan. Safari dahil cihazlarda kayıt desteği ve performans henüz test edilmemiştir.
