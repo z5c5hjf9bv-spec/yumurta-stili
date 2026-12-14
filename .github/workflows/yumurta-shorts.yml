@@ -1,8 +1,5 @@
-name: Yumurta Shorts - Video üret
+name: Yumurta Shorts - Tek parça (yedek)
 on:
-  push:
-    branches: [main]
-    paths: ['stories/saskin-soyguncu/BUILD_REQUEST.txt']
   workflow_dispatch:
     inputs:
       quality:
