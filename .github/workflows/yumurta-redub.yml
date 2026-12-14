@@ -1,0 +1,49 @@
+name: Yumurta Shorts - Ses yenile
+on:
+  push:
+    branches: [main]
+    paths: ['stories/saskin-soyguncu/REDUB_REQUEST.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  redub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STORY: saskin-soyguncu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: yumurta-shorts-video
+          run-id: 49412535091
+          github-token: ${{ github.token }}
+          path: original
+      - name: Yeni doğal Türkçe ses
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python -m pip install numpy "edge-tts==7.4.2"
+          python engine/audio/prepare_neural.py "stories/$STORY"
+          mkdir -p "stories/$STORY/audio" output
+          cp "stories/$STORY/redub-cues.json" "stories/$STORY/audio/cues.json"
+          python engine/audio/mix.py "stories/$STORY"
+          ffmpeg -v error -y -i original/yumurta-shorts.mp4 -i "stories/$STORY/audio/mix.wav" -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -af apad -t 30 -movflags +faststart output/Banka_Dogal_Ses.mp4
+          ffprobe -v error -show_streams output/Banka_Dogal_Ses.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: banka-dogal-ses
+          path: |
+            output/Banka_Dogal_Ses.mp4
+            stories/saskin-soyguncu/voice/voice.wav
+          retention-days: 7
+          if-no-files-found: error
