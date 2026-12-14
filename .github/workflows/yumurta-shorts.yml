@@ -8,6 +8,7 @@ on:
         default: 'draft'
         type: choice
         options:
+          - preview
           - draft
           - hd
           - full
@@ -36,8 +37,10 @@ jobs:
           python-version: '3.12'
       - name: Kurulum
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg libgl1 libegl1
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
           npm install --prefix engine
           python -m pip install numpy
           google-chrome --version
@@ -51,15 +54,20 @@ jobs:
         working-directory: engine
         shell: bash
         run: |
+          extra=()
           case "$QUALITY" in
-            draft) scale=0.5 ;;
-            hd) scale=0.6666666666666666 ;;
-            full) scale=1 ;;
+            preview) scale=0.5; profile=draft; preset=veryfast; extra=(--to=5) ;;
+            draft) scale=0.5; profile=draft; preset=veryfast ;;
+            hd) scale=0.6666666666666666; profile=final; preset=medium ;;
+            full) scale=1; profile=final; preset=slow ;;
             *) exit 1 ;;
           esac
-          node render.mjs "$STORY" --cues
+          node --check render.mjs
+          node --check src/main.js
+          node --check src/post.js
+          node render.mjs "$STORY" --cues --scale="$scale" --profile="$profile"
           python audio/mix.py "../stories/$STORY"
-          node render.mjs "$STORY" --scale="$scale" --name=yumurta-shorts
+          node render.mjs "$STORY" --scale="$scale" --profile="$profile" --preset="$preset" --name=yumurta-shorts "${extra[@]}"
           ffprobe -v error -show_streams "../stories/$STORY/out/yumurta-shorts.mp4"
       - uses: actions/upload-artifact@v4
         with:
