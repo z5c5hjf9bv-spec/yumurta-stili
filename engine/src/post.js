@@ -53,6 +53,43 @@ void main(){
   gl_FragColor = vec4(mix(c, inkColor, k), 1.0);
 }`;
 
+// Deterministic view-space ambient occlusion. Fixed directions avoid frame-to-frame noise.
+const AO_FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tColor,tDepth,tNormal;
+uniform mat4 invProjection,projection;
+uniform vec2 res;
+uniform float strength,radius,bias;
+vec3 positionAt(vec2 uv,float d){
+ vec4 p=invProjection*vec4(uv*2.0-1.0,d*2.0-1.0,1.0);
+ return p.xyz/p.w;
+}
+void main(){
+ vec3 color=texture2D(tColor,vUv).rgb;
+ float d=texture2D(tDepth,vUv).x;
+ if(d>=.99999){gl_FragColor=vec4(color,1.);return;}
+ vec3 p=positionAt(vUv,d),n=normalize(texture2D(tNormal,vUv).xyz*2.-1.);
+ float accum=0.,weight=0.;
+ for(int i=0;i<8;i++){
+   float a=float(i)*2.39996323;
+   vec2 axis=vec2(cos(a),sin(a));
+   for(int j=1;j<=2;j++){
+    float stepSize=float(j)*.5*radius;
+    vec2 delta=axis*stepSize*vec2(projection[0][0],projection[1][1])/(max(-p.z,.15)*2.);
+    vec2 uv=vUv+delta;
+    if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))continue;
+    float sd=texture2D(tDepth,uv).x;if(sd>=.99999)continue;
+    vec3 v=positionAt(uv,sd)-p;
+    float len=length(v);
+    float w=1.-smoothstep(radius*.3,radius*1.35,len);
+    float occ=max(0.,dot(n,v/max(len,.0001))-bias);
+    accum+=occ*w;weight+=1.;
+   }
+ }
+ float ao=clamp(1.-strength*accum/max(weight,1.)*3.,.58,1.);
+ gl_FragColor=vec4(color*ao,1.);
+}`;
 const LENS_FRAG = `
 precision highp float;
 varying vec2 vUv;
@@ -174,7 +211,7 @@ export class Post {
     this.rtWorld = mk(true); this.rtNormal = mk(true); this.rtInk = mk(false); this.rtLens = mk(false);
     this.rtChars = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
     this.rtChars.depthTexture = new THREE.DepthTexture(W, H); this.rtChars.depthTexture.type = THREE.UnsignedIntType;
-    this.rtComp = mk(false); this.rtGrade = mk(false);
+    this.rtComp = mk(false); this.rtGrade = mk(false); this.rtAO=mk(false);
     // bloom chain: W/4 ... W/64 (two targets per level: blur across, then down)
     this.bl = [4, 8, 16, 32, 64].map(d => { const w = Math.max(2, Math.round(W / d)), h = Math.max(2, Math.round(H / d));
       const t = () => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false }); return { w, h, a: t(), b: t() }; });
@@ -192,6 +229,7 @@ export class Post {
       inkNear: { value: 3.4 * W / 1080 }, inkFar: { value: 2.2 * W / 1080 }, inkStrength: { value: .95 },
       depthThresh: { value: .022 }, normalThresh: { value: .3 }, fogInk: { value: .45 },
     });
+    this.ao=quad(AO_FRAG,{tColor:{value:this.rtInk.texture},tDepth:{value:this.rtWorld.depthTexture},tNormal:{value:this.rtNormal.texture},invProjection:{value:new THREE.Matrix4()},projection:{value:new THREE.Matrix4()},res:{value:res},strength:{value:.65},radius:{value:.45},bias:{value:.10}});
     this.lens = quad(LENS_FRAG.replace('const int N = 40;', `const int N = ${lensSamples === 24 ? 24 : 40};`), {
       tColor: { value: null }, tDepth: { value: null }, res: { value: res }, near: { value: .1 }, far: { value: 400 },
       focus: { value: 5 }, cocMax: { value: 0 }, range: { value: 6 },
@@ -232,14 +270,22 @@ export class Post {
     iu.inkStrength.value = look.ink ?? .95;
     r.setRenderTarget(this.rtInk); r.render(this.ink.s, this.fsCam);
 
+    const useAO=(look.ao??0)>0;
+    if(useAO){
+      const au=this.ao.m.uniforms;
+      au.invProjection.value.copy(cam.projectionMatrixInverse);au.projection.value.copy(cam.projectionMatrix);
+      au.strength.value=look.ao;au.radius.value=look.aoRadius??.45;
+      r.setRenderTarget(this.rtAO);r.render(this.ao.s,this.fsCam);
+    }
+    const baseWorld=useAO?this.rtAO.texture:this.rtInk.texture;
     const lu = this.lens.m.uniforms;
-    lu.tColor.value = this.rtInk.texture; lu.tDepth.value = this.rtWorld.depthTexture; lu.near.value = cam.near; lu.far.value = cam.far;
+    lu.tColor.value = baseWorld; lu.tDepth.value = this.rtWorld.depthTexture; lu.near.value = cam.near; lu.far.value = cam.far;
     lu.focus.value = look.focus ?? 5; lu.cocMax.value = (look.coc ?? 0) * sx; lu.range.value = look.range ?? 6;
     // The shader returns an unmodified sample below 0.6 px. Skip the entire pass when even the largest near blur is below that threshold.
     const useLens = Math.abs(lu.cocMax.value) * 1.7 >= 0.6;
     if (useLens) { r.setRenderTarget(this.rtLens); r.render(this.lens.s, this.fsCam); }
 
-    const cu = this.comp.m.uniforms; cu.tWorld.value = useLens ? this.rtLens.texture : this.rtInk.texture; cu.tChars.value = this.rtChars.texture;
+    const cu = this.comp.m.uniforms; cu.tWorld.value = useLens ? this.rtLens.texture : baseWorld; cu.tChars.value = this.rtChars.texture;
     r.setRenderTarget(this.rtComp); r.render(this.comp.s, this.fsCam);
     // bloom: bright pass into level 0, then each level = the level above blurred across and down (a free downsample)
     const bu = this.bright.m.uniforms, ku = this.blur.m.uniforms, B = this.bl;
