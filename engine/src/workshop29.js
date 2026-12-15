@@ -24,12 +24,7 @@ export function workshop29(parent,{wood,stone,metal,frontGap=0}){
   for(const x of [1.4,3.25])box(parent,.10,.35,.37,x,y-.22,-4.6,wood);
   for(let i=0;i<8;i++){const h=.26+(i%3)*.065;box(parent,.19,h,.30,1.47+i*.22,y+.07+h/2,-4.5,[red,green,paper,dark][i%4]);}
  }
- // Brass desk lamp and a small crate stack off the camera route.
- beam(parent,[2.25,1.08,-3.42],[2.25,1.65,-3.42],.035,metal);
- beam(parent,[2.25,1.65,-3.42],[1.94,1.79,-3.22],.027,metal);
- const shade=mesh(parent,new THREE.ConeGeometry(.25,.23,20),green,1.94,1.73,-3.22);
- shade.rotation.z=.10;
- oval(parent,1.94,1.61,-3.22,[.11,.055,.11],new THREE.MeshStandardMaterial({color:'#fff3cd',emissive:'#ffc77f',emissiveIntensity:1.0}));
+ // Crates; the working lamp is now mounted on a separate side table.
  for(let i=0;i<2;i++){box(parent,.85,.58,.75,-3.45,.29+i*.58,-3.55,wood);for(const y of [.08,.5])box(parent,.90,.09,.79,-3.45,i*.58+y,-3.55,metal);}
  return parent;
 }
