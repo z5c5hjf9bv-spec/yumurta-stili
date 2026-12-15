@@ -80,5 +80,5 @@ export class SwingArms{
  }
  set(pair,p,q,s){for(const o of pair){o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);}}
  bone(pair,a,b){const d=b.clone().sub(a);this.set(pair,a.clone().lerp(b,.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()),new THREE.Vector3(1,d.length(),1));}
- update(t,pose){for(const s of [-1,1]){const p=this.parts.get(s),v=armPoints(t,s,this.actor.px,pose.bob||0);this.bone(p.upper,v.shoulder,v.elbow);this.bone(p.lower,v.elbow,v.hand);for(const [part,pos] of [[p.elbow,v.elbow],[p.hand,v.hand]])this.set(part,pos,new THREE.Quaternion(),new THREE.Vector3(1,1,1));}}
+ update(t,pose,override=null){for(const s of [-1,1]){const p=this.parts.get(s),base=armPoints(t,s,this.actor.px,pose.bob||0),v=override?override(s,base):base;this.bone(p.upper,v.shoulder,v.elbow);this.bone(p.lower,v.elbow,v.hand);for(const [part,pos] of [[p.elbow,v.elbow],[p.hand,v.hand]])this.set(part,pos,new THREE.Quaternion(),new THREE.Vector3(1,1,1));}}
 }
