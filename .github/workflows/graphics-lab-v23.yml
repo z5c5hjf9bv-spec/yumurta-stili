@@ -1,0 +1,65 @@
+name: Yumurta Shorts 2.3 - Işık ve yüzey laboratuvarı
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['stories/graphics-lab-v23/TEST_REQUEST.txt']
+permissions:
+  contents: read
+jobs:
+  graphics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      YUMURTA_CI: '1'
+      STORY: graphics-lab-v23
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependencies and syntax checks
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          npm install --prefix engine
+          node --check engine/src/surface2.js
+          node --check engine/src/world2.js
+          node --check engine/src/foliage2.js
+          node --check engine/src/environment22.js
+          node --check engine/src/grass23.js
+          node --check engine/src/post.js
+          node --check "stories/$STORY/story.js"
+      - name: Full HD stills
+        run: |
+          cd engine
+          node render.mjs "$STORY" --stills=0.1,1.25,2.4,3.8 --profile=final --scale=1 --cols=2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grafik-lab-v23-1080p-kareler
+          path: |
+            stories/graphics-lab-v23/out/stills/
+            stories/graphics-lab-v23/out/stills.jpg
+          retention-days: 7
+          if-no-files-found: error
+      - name: Four-second motion test
+        run: |
+          cd engine
+          node render.mjs "$STORY" --silent --scale=0.6666666666666666 --profile=final --preset=fast --crf=16 --name=Grafik_Lab_V23
+      - name: Verify video and frame count
+        run: |
+          set -euo pipefail
+          mkdir -p quality-output
+          cp "stories/$STORY/out/Grafik_Lab_V23.mp4" quality-output/
+          ffprobe -v error -count_frames -show_streams -show_format -of json quality-output/Grafik_Lab_V23.mp4 > quality-output/report.json
+          python3 -c 'import json; d=json.load(open("quality-output/report.json")); v=next(s for s in d["streams"] if s["codec_type"]=="video"); assert (v["width"],v["height"],v["codec_name"],v["pix_fmt"],v["nb_read_frames"])==(720,1280,"h264","yuv420p","120"),v; assert abs(float(d["format"]["duration"])-4)<.05; print("120 frames, H264, 720x1280, four seconds verified")'
+          ffmpeg -v error -i quality-output/Grafik_Lab_V23.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grafik-lab-v23-video
+          path: quality-output/
+          retention-days: 7
+          if-no-files-found: error
