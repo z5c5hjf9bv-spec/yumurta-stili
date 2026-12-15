@@ -1,0 +1,24 @@
+{
+  "beats": [
+    {
+      "scene": "Sokak",
+      "text": "Kurye çantasını açtı. Ama içinden bir tavşan çıktı!",
+      "pause_after": 0.22
+    },
+    {
+      "scene": "Pazar",
+      "text": "Tavşan pazar yerine daldı. Kurye de havuç tezgâhlarının arasından peşine düştü.",
+      "pause_after": 0.16
+    },
+    {
+      "scene": "Çatılar",
+      "text": "Derken merdivenleri tırmandılar. Bir anda kendilerini çatıların üzerinde buldular.",
+      "pause_after": 0.18
+    },
+    {
+      "scene": "Restoran",
+      "text": "Tavşan açık bir pencereden içeri atladı. Kurye telefonuna baktı. Meğer teslimat adresi tam da burasıymış!",
+      "pause_after": 0.35
+    }
+  ]
+}
