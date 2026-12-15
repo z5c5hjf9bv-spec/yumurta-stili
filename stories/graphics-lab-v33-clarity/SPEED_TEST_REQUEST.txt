@@ -1,0 +1,1 @@
+Bounded CI regression: 1.25x spatial supersampling (900x1600 to 720x1280), CRF14, reduced baseline depth of field, unchanged 3.2 world and camera path. 300 frames, Turbo 10 x 30. No audio or outline changes.
