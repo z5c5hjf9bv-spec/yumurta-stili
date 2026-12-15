@@ -1,0 +1,1 @@
+Bounded CI performance benchmark: 6 x 30 frames, silent, same 720p final settings. Compare with serial render.
