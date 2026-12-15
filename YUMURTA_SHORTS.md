@@ -109,3 +109,8 @@ Kullanıcı isteğiyle kontur sistemi ertelendi. `engine/src/shadows28.js`: sabi
 ### 3.3 görüntü netliği ve kumlanma azaltma
 
 3.2 model testi başarıyla tamamlandı: 3 dk 51 sn, 300 kare; kullanıcı olumlu değerlendirdi. Aynı 3.2 sahnesi ve ışık, kamera rotası, gölge, model ve kaplamalar korunuyor. `quality33.js` ve opt-in `--ssaa=1.25`: 900×1600 iç raster, kaliteli uzamsal küçültme, 720×1280 çıktı. Önceki profiller varsayılan 1x. Temel DOF coc 2.8 → 2.1, odak tepkisi aynı; FFmpeg CRF16 →14, preset fast. Kare başına %56.25 daha çok iç piksel; görsel iyileşme ve süre henüz ölçülmedi. Bu uzamsal supersampling yaklaşımıdır, tam temporal anti-aliasing veya gerçek zamansal gürültü giderme değildir. Turbo 10×30 kare, test ve görsel karşılaştırma bekleniyor. Kontur ve ses değişmedi.
+
+
+### 3.4 fizik ve nesne etkileşimi
+
+3.3 netlik testi başarılı: 4 dk 56 sn, kullanıcı olumlu değerlendirdi. `physics34.js` sabit 240 Hz ön hesaplanan deterministik küre dinamiği (9.81 m/s², kütle, sekme, küre-küre, küre-AABB, yer ve yuvarlanma/sürtünme), mutlak zaman örnekleme; bağımsız render parçalarında aynı sonuç. `SwingArms.update` isteğe bağlı IK override, önceki davranış varsayılan. 12 saniyelik atölye testi: topa uzanma, tutma, kaldırma, bırakma, sekme ve ikinci topa çarpma. Kamera son bölümde zemini takip eder, ışıklar/modeller/kaplamalar/SSAA1.25/CRF14 korunur. 12×30 kare, en fazla 10 paralel işçi. İlk fizik kapsamı küre ve sabit kutu temasları ile sınırlı; tam genel rigid body, karakter gövdesi çarpışmaları ve fiziksel menteşe henüz yok. Kapı önceki animasyonla açılır, ses eklenmedi. Otomatik ve görsel test sonucu bekleniyor.
