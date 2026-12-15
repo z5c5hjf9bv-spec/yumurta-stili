@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import {box,beam,oval,mesh,material} from './world2.js';
 import {windowWall} from './lighting29.js';
-export function workshop29(parent,{wood,stone,metal,frontGap=0}){
- const wall=material('#bda98b'),dark=material('#3e4148'),paper=material('#e9d8a8'),red=material('#a74f3c'),green=material('#658b79');
- box(parent,9,.16,10-frontGap,0,-.055,-frontGap/2,wood);
+export function workshop29(parent,{wood,stone,metal,frontGap=0,finishes={}}){
+ const wall=finishes.interior??material('#bda98b'),dark=material('#3e4148'),paper=material('#e9d8a8'),red=material('#a74f3c'),green=material('#658b79');
+ box(parent,9,.16,10-frontGap,0,-.055,-frontGap/2,finishes.boards??wood);
  windowWall(parent,{width:9,height:4,center:-2.5,bottom:1.55,openingWidth:2.1,openingHeight:1.55,z:-5,wall,wood});
  box(parent,.22,4,10,4.5,2,0,wall);
  const west=new THREE.Group();west.position.x=-4.5;west.rotation.y=Math.PI/2;parent.add(west);
