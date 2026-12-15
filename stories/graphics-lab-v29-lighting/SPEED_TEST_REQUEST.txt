@@ -1,0 +1,1 @@
+Bounded 300-frame CI regression: real sunlit window apertures, shadow-casting visible warm desk lamp, interior/exterior exposure, spatial character tint; same scene, camera, 720x1280 final, 10 x 30 Turbo. No audio or outline changes.
