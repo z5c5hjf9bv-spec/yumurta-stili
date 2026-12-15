@@ -89,3 +89,8 @@ Kullanıcı isteğiyle kontur sistemi ertelendi. `engine/src/shadows28.js`: sabi
 ### 2.9 doğal iç mekân ışığı
 
 2.8 gölge regresyonu başarılı: 3 dk 35 sn, 300 kare. Kullanıcı önceliğiyle kontur ve kaplama işleri ertelendi. `engine/src/lighting29.js`, `house29.js`, `workshop29.js`: gerçek ön, arka ve batı pencere açıklıkları (cam yüzeyi yerine açık pencere), gölge üreten çerçeveler, yönlü güneş, fiziksel sıcak masa lambası ve yumuşak pozlama uyumu. 2B karakter için ışık tonu konuma göre yaklaşık hesaplanıyor; tam 3B ışık tepkisi değil. Önceki 2.8 gölge haritası, animasyon ve 2.7 kamera efektleri korunuyor. Mum sonraki isteğe bağlı varyasyon. 300 kare, 10×30 Turbo regresyon testi; görsel onay bekleniyor.
+
+
+### 3.0 derin gölgeler ve low-key aydınlatma
+
+2.9 regresyonu başarılı: 3 dk 25 sn, 300 kare. Kullanıcının daha karanlık ışıksız bölgeler isteğiyle ortam ışığı .48 → .12, çevre .27 → .075, gölgesiz dolgu .16 → .025; doğrudan güneş 2.3 ve masa lambası korunuyor. `lighting30.js` dokuz vücut noktasıyla ev geometrisi/kapı üzerinden güneş ve spot görünürlüğü örnekler, 2B karakter tonunu yaklaşık hesaplar (tam piksel bazlı 3B ışık tepkisi değil, ağaç gölgeleri örneklenmez). `post.js` opt-in shadowDepth eğrisi parlak tonları korur; varsayılan 0 önceki sahneleri korur. Lift ve bloom düşürüldü, iç pozlama telafisi .16 yerine .045. 300 kareli Turbo regresyon testi; görsel onay bekleniyor. Kaplama, kontur ve ses değişmedi.
