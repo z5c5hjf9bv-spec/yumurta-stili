@@ -51,3 +51,19 @@ Canlı modda 512 piksel gölge haritası sınırı ve tek hareket alt karesi kul
 - Hata durumunda aynı çalıştırmada **Re-run failed jobs** kullanın. Başarılı parçaların tekrar hesaplanması gerekmez; başarısız parçanın önbelleği mevcutsa o da tekrar kullanılabilir. Cache süresiz depolama değildir; farklı kod revizyonları için yanlış parça kullanmamak amacıyla anahtar kod SHA'sını, hikâyeyi, kaliteyi ve kare aralığını içerir.
 - Son işlem parçaları sıralı olarak birleştirir, video akışını yeniden kodlamaz, orijinal ses miksini yalnızca bir kez ekler. Son dosyanın tam kare sayısı kontrol edilir.
 - Telefon sadece kontrol ve izleme için kullanılır; render işlemleri GitHub sunucularında gerçekleşir. Bu sürümün uçtan uca paralel renderı henüz doğrulanmamıştır.
+
+
+## Güncel geliştirme listesi — 2.5.2 sonrası (15 Aralık 2026)
+
+Öncelik: görsel kalite ve hareket devamlılığı. Seslendirmeye yalnızca görsel kalite kullanıcı tarafından onaylandıktan sonra geçilir. Kontur sistemi kamera/animasyon aşamasından sonraya ertelenmiştir.
+
+- [ ] 2.5.2 test videosunu incele: ileri-geri kol salınımı, ön/arka karakter görünümü, kapı eşiği ve kamera takibi.
+- [ ] Bulut render güvenilirliği: kilitli npm bağımlılıklarını ve uygun kurulum önbelleğini kullan; kurulum denemelerine 2 dakikalık süre sınırı ve sınırlı otomatik tekrar deneme ekle. Soğuk önbellekte bu sınırın uygunluğunu test et.
+- [ ] Başarılı render parçalarını koru; yalnızca eksik/başarısız parçaların yeniden çalıştırılması ve yeniden birleştirilmesi mümkün olsun. Mevcut parçalı iş akışındaki checkpoint/cache yaklaşımını Turbo testlerine taşı; kod SHA, hikâye, kalite ve kare aralığı eşleşmesini doğrula.
+- [ ] Kurulum, render ve birleştirme sürelerini ayrı ölç; önbellek isabetini ve yeniden deneme sayısını raporla. Bir yavaş sunucunun beklemeye neden olduğu durumları test et.
+- [ ] Kamera ve animasyonları geliştirmeye devam et: doğal yürüme, yön bağımsız bakış, fiziksel mekân geçişleri ve dinamik kamera.
+- [ ] Kamera/animasyon onayından sonra 3B çevre nesneleri için siyah kontur sistemi.
+- [ ] Görüntü netliği, kumlanma, çevre ayrıntıları ve Full HD performansı.
+- [ ] Görsel onaydan sonra ElevenLabs Sarah ile seslendirme ve nihai hikâye üretimi.
+
+Not: 2.5.2 testinde beş iş tamamlanmışken bir iş Dependencies aşamasında gecikmiştir. Canlı log erişimi olmadığından npm/bağlantı gecikmesi yalnızca olası nedendir. Yukarıdaki altyapı değişiklikleri henüz uygulanmış değildir; çalışan rendera müdahale edilmemiştir. Bulut CI yalnızca uygun, sınırlı yazılım testleri için kullanılmalıdır.
