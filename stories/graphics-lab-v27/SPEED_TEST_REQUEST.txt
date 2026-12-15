@@ -1,1 +1,3 @@
 Bounded 300-frame CI regression test: event-driven surprise shake, synchronized expression, zoom, focus and limited motion blur. Same 720x1280 final quality and Turbo 10 x 30 setup. No audio or outline changes.
+
+Retry after signed-zero assertion correction; identical scene and visual settings. Bounded CI regression.
