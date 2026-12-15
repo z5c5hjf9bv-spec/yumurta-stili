@@ -2,6 +2,7 @@
 // URL: /engine/index.html?story=is-odasi[&scale=0.5][&nocap=1]
 import * as THREE from 'three';
 import { Post } from './post.js';
+import { rasterSize } from './quality33.js';
 import { groupWords, drawCaption } from './captions.js';
 
 const q = new URLSearchParams(location.search);
@@ -9,17 +10,19 @@ const STORY = q.get('story') || 'is-odasi';
 const SCALE = parseFloat(q.get('scale') || '1');
 const LIVE = q.get('profile') === 'live';
 const DRAFT = LIVE || q.get('profile') === 'draft';
-const W = Math.round(1080 * SCALE), H = Math.round(1920 * SCALE);
+const {W,H,RW,RH,factor} = rasterSize(Math.round(1080 * SCALE), Math.round(1920 * SCALE), DRAFT ? 1 : (q.get('ssaa') ?? 1));
 
 const glc = document.getElementById('gl'), out = document.getElementById('out');
-glc.width = W; glc.height = H; out.width = W; out.height = H;
+glc.width = RW; glc.height = RH; out.width = W; out.height = H;
 const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;        // post.js refreshes the shadow maps once per frame, in the world pass
 const g = out.getContext('2d');
+if(factor>1){g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';}
+const drawRaster=()=>g.drawImage(glc,0,0,W,H);
 
 if (!/^[a-zA-Z0-9_-]+$/.test(STORY)) throw new Error('Geçersiz hikâye adı');
 const base = new URL(`../../stories/${STORY}/`, import.meta.url).href;
@@ -39,7 +42,7 @@ if (DRAFT) scene.traverse(o => {
     s.set(Math.min(s.x, limit), Math.min(s.y, limit));
   }
 });
-const post = new Post(renderer, W, H, { lensSamples: DRAFT ? 24 : 40 });
+const post = new Post(renderer, RW, RH, { lensSamples: DRAFT ? 24 : 40 });
 
 function one(t) {
   const look = story.frame(t, ctx) || {};
@@ -50,19 +53,19 @@ window.render = (t) => {
   const look = story.frame(t, ctx) || {};
   const requested = look.blur ? Math.max(2, Math.round(look.blur)) : 1;
   const n = LIVE ? 1 : DRAFT ? Math.min(4, requested) : requested;
-  if (n === 1) { post.render(scene, cam, look); g.globalAlpha = 1; g.drawImage(glc, 0, 0); }
+  if (n === 1) { post.render(scene, cam, look); g.globalAlpha = 1; drawRaster(); }
   else {
     // motion blur: average sub-frames across the shutter (180°)
     for (let k = 0; k < n; k++) {
       const tk = t + ((k + .5) / n - .5) * (.5 / ctx.fps);
-      one(tk); g.globalAlpha = 1 / (k + 1); g.drawImage(glc, 0, 0);
+      one(tk); g.globalAlpha = 1 / (k + 1); drawRaster();
     }
     g.globalAlpha = 1;
   }
   if (!q.has('nocap') && look.captions !== false) drawCaption(g, groups, t, W, H);
   if (story.overlay) story.overlay(g, t, ctx);
 };
-window.__meta = { DUR: story.DUR, FPS: story.FPS || 30, NAME: story.NAME || STORY, W, H, CUES: story.CUES || [] };
+window.__meta = { DUR: story.DUR, FPS: story.FPS || 30, NAME: story.NAME || STORY, W, H, RW, RH, SSAA:factor, CUES: story.CUES || [] };
 window.__ready = true;
 window.dispatchEvent(new Event('yumurta-ready'));
 if (!q.has('capture') && !q.has('studio')) { const t0 = performance.now(); const loop = () => { window.render(((performance.now() - t0) / 1000) % story.DUR); requestAnimationFrame(loop); }; loop(); }
