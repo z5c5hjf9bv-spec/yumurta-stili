@@ -67,3 +67,10 @@ Canlı modda 512 piksel gölge haritası sınırı ve tek hareket alt karesi kul
 - [ ] Görsel onaydan sonra ElevenLabs Sarah ile seslendirme ve nihai hikâye üretimi.
 
 Not: 2.5.2 testinde beş iş tamamlanmışken bir iş Dependencies aşamasında gecikmiştir. Canlı log erişimi olmadığından npm/bağlantı gecikmesi yalnızca olası nedendir. Yukarıdaki altyapı değişiklikleri henüz uygulanmış değildir; çalışan rendera müdahale edilmemiştir. Bulut CI yalnızca uygun, sınırlı yazılım testleri için kullanılmalıdır.
+
+
+### 2.6 render hızı ve güvenilirliği — ilk test
+
+2.5.2 referans koşusu 49625120180: 300 kare, 6×50, 720×1280, final/fast/CRF16, sessiz. Uçtan uca 20 dk 4 sn. Beş iş 16–38 sn hazırlık, bir iş 17 dk 10 sn hazırlık (Ubuntu Azure apt arşivinden FFmpeg indirmesi; npm 2 sn). Gerçek parça render+kontrol süreleri 94–145 sn; birleştirme işi 40 sn.
+
+Yeni izole hız testi: aynı story.js ve aynı görüntü/FFmpeg kalite ayarları, 10×30 kare, Ubuntu 24.04 LTS, npm ci + lockfile önbelleği, hazır FFmpeg varsa kurulum yok, yoksa resmi Ubuntu arşivi ve 120 sn/deneme, en çok iki deneme. Başarılı parçaları aynı koşuda artifact olarak koru; başarısız işler için Re-run failed jobs. İş süresi sınırı 12 dk. Ayrı hazırlık/render/birleştirme zamanları raporlanır. Önceki 6 parçalı akış yedek olarak korunmuştur. Bu çoklu değişkenli sistem karşılaştırmasıdır; tek bir optimizasyonun hız katkısı ayrıca ölçülmemiştir. Hız artışı ve görüntü devamlılığı yeni koşu bitmeden doğrulanmış sayılmaz.
