@@ -1,0 +1,48 @@
+import * as THREE from 'three';
+import {Toon,blinkAt} from '../../engine/src/toon.js';
+import {CamPath,smoother} from '../../engine/src/camera.js';
+import {material,box,beam,oval,tree,acting,sky} from '../../engine/src/world2.js';
+import {surface2,grass2} from '../../engine/src/surface2.js';
+import {grove,scatterDetails} from '../../engine/src/foliage2.js';
+import {daylight,landscape,naturalGrove,cottage} from '../../engine/src/environment22.js';
+import {grassTufts} from '../../engine/src/grass23.js';
+import {PlantedLegs,distanceAt,poseAt} from '../../engine/src/acting24.js';
+import {CinemaRig,obstacle} from '../../engine/src/camera25.js';
+import {workshop} from '../../engine/src/workshop25.js';
+import {motion,cameraApply,performance,START,FRONT} from '../../engine/src/continuity26.js';
+import {connectedHouse} from '../../engine/src/house26.js';
+export const NAME='graphics-lab-v251',DUR=10,FPS=30,CUES=[];
+let actor,sun,legs,door,ambient,fill;
+export async function setup({scene,renderer}){
+ const skyTexture=daylight(scene);
+ const pmrem=new THREE.PMREMGenerator(renderer);
+ const env=pmrem.fromEquirectangular(skyTexture);
+ scene.environment=env.texture;scene.environmentIntensity=.38;pmrem.dispose();
+ renderer.shadowMap.type=THREE.PCFShadowMap;
+ const grass=surface2('grass',{repeat:[12,12],size:1024,detail:true}),soil=surface2('soil',{repeat:[5,9],size:1024,detail:true}),stone=surface2('stone',{repeat:[2,2],size:1024,detail:true}),wood=surface2('wood',{repeat:[2,2],size:1024,detail:true}),metal=surface2('metal',{detail:true});
+ const plaster=material('#dcc7a5'),roof=material('#8b4937'),dark=material('#4a423b'),glass=material('#557f91',.22,.25);
+ landscape(scene,grass);
+ box(scene,2.4,.05,10,0,-.005,2,soil);
+ const trees=[];
+ for(const side of [-1,1]){
+  grassTufts(scene,{count:2400,x:side*5.7,z:3,w:8.5,d:12,seed:side+17,exclude:(x,z)=>Math.abs(x)<4.8&&z<FRONT+.3});
+  for(let i=0;i<5;i++)trees.push([side*(6.1+i%2*2.7),1-i*3.4,3.8+(i%3)*.65]);
+  for(let i=0;i<5;i++){const z=6-i*1.25;box(scene,.12,.87,.12,side*2.1,.435,z,wood);if(i<4){box(scene,.075,.10,1.3,side*2.1,.35,z-.625,wood);box(scene,.075,.10,1.3,side*2.1,.67,z-.625,wood);}}
+ }
+ naturalGrove(scene,trees);
+ door=connectedHouse(scene,{wood,stone,metal});
+ box(scene,1.65,.17,.53,-3.0,.57,1.7,wood);for(const x of [-3.65,-2.35])box(scene,.18,.58,.45,x,.29,1.7,stone);
+ ambient=new THREE.HemisphereLight('#d5eaff','#b3a087',.95);scene.add(ambient);
+ fill=new THREE.DirectionalLight('#c2ddff',.32);fill.position.set(6,5,-4);scene.add(fill);
+ sun=new THREE.DirectionalLight('#fff0ce',2.0);sun.position.set(-5,9,5);sun.target.position.set(0,0,-2);scene.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.5,far:35});sun.shadow.bias=-.00015;sun.shadow.normalBias=.018;sun.shadow.radius=2.7;
+ actor=new Toon({height:1.75,cloth:'#447b83',clothDark:'#294951',trim:'#ddba78',buttons:'#e6c798',headW:278,headH:250,hair:'#3b354b',pocket:true},scene);
+ legs=new PlantedLegs(scene,actor);
+ }
+export function frame(t,{cam}){
+ t=Math.max(0,Math.min(9.999,t));const m=motion(t);door.rotation.y=m.door;
+ const v=cameraApply(cam,t),pose=performance(t);
+ actor.place(m.x,m.y,m.z,cam,[1,1,1]);actor.draw(pose);actor.castFrom(sun.position);
+ legs.update(t,{x:m.x,z:START,y:m.y,pose,distance:m.distance,speed:m.speed});
+ return {focus:v.focus,coc:2.8,range:8,bloom:.08,ink:.15,ao:.48,aoRadius:.38,sat:1.04,contrast:1.02,vignette:.04,lift:[.012,.012,.018],displaySRGB:true,exposure:1,aa:true,blur:v.blur,captions:false};
+}
