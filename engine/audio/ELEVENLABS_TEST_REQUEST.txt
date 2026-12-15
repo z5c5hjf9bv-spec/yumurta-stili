@@ -1,3 +1,5 @@
 Run a maximum of two short Turkish female narration samples with the configured repository secret.
 
 2026-12-15: User confirmed secret setup. Run up to two short samples.
+
+2026-12-15: User confirmed updating Voices read permission. Retry up to two short Turkish samples.
