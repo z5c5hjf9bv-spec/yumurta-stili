@@ -79,3 +79,8 @@ Yeni izole hız testi: aynı story.js ve aynı görüntü/FFmpeg kalite ayarlar�
 ### 2.7 olay tabanlı kamera efektleri
 
 Turbo 2.6 ölçülen sonuç: 3 dk 14 sn (önceki 20 dk 5 sn; tek koşu karşılaştırması, eski koşuda istisnai FFmpeg gecikmesi). Yeni `engine/src/cameraFx27.js` mutlak zamanda kamera sarsıntısı, optik yakınlaşma, roll, odak ve hafif handheld hareketi üretir. `stories/graphics-lab-v27` 10 saniyelik sessiz regresyon sahnesinde şaşırma 9.10 sn, sarsıntı .36 sn, yakınlaşma .20 sn; kapı geçişinde efekt yok. Kamera/animasyon için 1200 zaman örneği kontrolü, 10×30 kare Turbo testi. Kontur ve ses değişmedi. Görsel inceleme bekleniyor.
+
+
+### 2.8 gölge kalitesi (öncelik değişikliği)
+
+Kullanıcı isteğiyle kontur sistemi ertelendi. `engine/src/shadows28.js`: sabit yönlü 3072×3072 güneş gölge haritası (önceki 2048×2048), daha sık gölge örneklemesi, ayarlanmış PCF kenar yumuşatma ve bias, 1024×1024 gölgeli atölye spot ışığı, ayak konumuna ve yerden yüksekliğine bağlı temas gölgeleri. AO .48 → .60, yarıçap .38 → .33. Aynı 2.7 kamera rotası, efektleri, animasyonu ve 720×1280 final kalite ayarları korunuyor. Yeni 300 karelik sınırlı regresyon testiyle görsel kalite ve render süresi karşılaştırılacak; iyileşme henüz görsel olarak doğrulanmadı.
