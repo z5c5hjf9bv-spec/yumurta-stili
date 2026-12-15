@@ -1,0 +1,1 @@
+Bounded CI regression: 240Hz deterministic sphere simulation, mass-dependent impulse, gravity, bounce, rolling, sphere-floor and sphere-box contacts, two-bone hand IK, object pickup and release. 360 frames 12 seconds, 12 x 30, max 10 concurrent, 900x1600 raster -> 720x1280, CRF14. Same approved 3.3 visual settings. Silent.
