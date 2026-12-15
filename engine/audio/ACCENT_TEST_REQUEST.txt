@@ -1,0 +1,1 @@
+Evaluate two short takes using the official Turkish demo reference. Evaluation only; no video render.
