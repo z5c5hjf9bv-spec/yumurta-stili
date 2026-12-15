@@ -1,0 +1,33 @@
+name: Yumurta Shorts - Anlatıcı ses testi
+on:
+  push:
+    branches: [main]
+    paths: ['engine/audio/VOICE_TEST_REQUEST.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Üç anlatıcı örneği
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python -m pip install "edge-tts==7.4.2"
+          python -m py_compile engine/audio/voice_audition.py
+          python engine/audio/voice_audition.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turkce-anlatici-test
+          path: voice-audition/
+          retention-days: 7
+          if-no-files-found: error
