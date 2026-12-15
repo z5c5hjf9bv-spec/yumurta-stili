@@ -1,0 +1,1 @@
+Bounded CI visual regression: sagittal arm swing, camera-relative front/rear view, continuous doorway, non-overlapping threshold. 10 seconds, 300 frames, silent. No outline changes.
