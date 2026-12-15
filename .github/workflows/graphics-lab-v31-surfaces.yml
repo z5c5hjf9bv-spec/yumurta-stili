@@ -26,6 +26,12 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: engine/package-lock.json
+      - name: Syntax preflight before installation
+        run: |
+          node --check engine/src/house29.js
+          node --check engine/src/workshop29.js
+          node --check engine/src/surface31.js
+          node --check "stories/$STORY/story.js"
       - name: FFmpeg and locked npm dependencies (bounded retries)
         run: bash engine/ci/prepare-render.sh render
       - name: Animation and camera regression checks
