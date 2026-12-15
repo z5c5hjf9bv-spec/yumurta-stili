@@ -317,6 +317,8 @@ export class Toon {
     const key = JSON.stringify(p, (k, v) => typeof v === 'number' ? Math.round(v * 40) / 40 : v);
     if (key === this.key) return; this.key = key;
     const g = this.g, L = this.look;
+    const oriented=Number.isFinite(p.viewYaw),front=oriented?Math.cos(p.viewYaw):1,side=oriented?Math.sin(p.viewYaw):0;
+    const faceVisibility=clamp((front+.08)/.30,0,1),frontDetail=clamp((front+.08)/.42,0,1);
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, CW * RES, CH * RES); g.setTransform(RES, 0, 0, RES, 0, TOP * RES);
     const cx = CW / 2, lit = p.lit ?? -1;
     g.translate(cx, SOLE); if (p.flip) g.scale(-1, 1); g.rotate((p.lean || 0) * D2R); g.translate(-cx, -SOLE);
@@ -350,10 +352,11 @@ export class Toon {
     shaded(g, bodyPath, bb, cloth, L.clothDark || shade(cloth, .62), { lit, blur: 18, push: .2, lift: .1 });   // the torso's gradient is strong: 1 -> 0.6
     g.save(); bodyPath(); g.clip();
     if (L.pattern === 'stripes') { g.strokeStyle = shade(cloth, .6); g.lineWidth = 6; g.globalAlpha = .55; for (let x = cx - 160; x < cx + 160; x += 24) { g.beginPath(); g.moveTo(x, bodyTop); g.lineTo(x, bodyBot); g.stroke(); } g.globalAlpha = 1; }
+    g.save();g.globalAlpha=frontDetail;
     if (L.trim) {
       g.fillStyle = L.trim; g.fillRect(cx - 10, bodyTop, 20, bodyBot - bodyTop);
       g.strokeStyle = shade(L.trim, .62); g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 10, bodyTop); g.lineTo(cx - 10, bodyBot); g.moveTo(cx + 10, bodyTop); g.lineTo(cx + 10, bodyBot); g.stroke();
-      g.fillStyle = L.trim; g.fillRect(cx - bwid, bodyBot - 46, bwid * 2, 14);                                  // hem band
+      // hem band wraps around the garment; drawn below for all views
     }
     if (L.sash) {
       const sy = bodyTop + (sit ? 150 : 176);
@@ -369,6 +372,9 @@ export class Toon {
       g.beginPath(); g.roundRect(cx - 26, bodyTop + 190, 52, 42, 8); g.stroke(); }
     if (L.buttons) { g.fillStyle = L.buttons; g.strokeStyle = shade(L.buttons, .55); g.lineWidth = 3; for (let y = bodyTop + 84; y < bodyBot - 50; y += 50) { g.beginPath(); g.arc(cx + 2, y, 8, 0, 6.29); g.fill(); g.stroke(); } }
     if (L.pocket) { g.strokeStyle = shade(cloth, .55); g.lineWidth = 4; g.beginPath(); g.roundRect(cx - bw * .32, bodyTop + 200, 44, 40, 6); g.stroke(); }
+    g.restore();
+    if(L.trim){g.fillStyle=L.trim;g.fillRect(cx-bwid,bodyBot-46,bwid*2,14);}
+    if(oriented&&frontDetail<1){g.save();g.globalAlpha=(1-frontDetail)*.65;g.strokeStyle=shade(cloth,.63);g.lineWidth=4;g.beginPath();g.moveTo(cx+side*bw*.20,bodyTop+18);g.lineTo(cx+side*bw*.20,bodyBot-50);g.stroke();g.restore();}
     if (p.soot) { g.fillStyle = '#2a2234'; g.globalAlpha = .35 * p.soot; for (let k = 0; k < 9; k++) { g.beginPath(); g.ellipse(cx - 70 + (k * 47) % 150, bodyTop + 80 + (k * 71) % 240, 24, 15, k, 0, 6.29); g.fill(); } g.globalAlpha = 1; }
     g.restore();
     rimLight(g, bodyPath, bb, p.rim, lit);
@@ -386,22 +392,30 @@ export class Toon {
     this.hands = { L: hL, R: hR }; this.shY = sh;
     // head
     g.save(); g.translate(cx, 200 + bob); g.rotate((p.tilt || 0) * D2R);
-    const asym = clamp(p.look || 0, -1, 1) * .08, hv = this.hv ||= variation(L);
+    const asym = (oriented?side:clamp(p.look || 0, -1, 1)) * .08, hv = this.hv ||= variation(L);
     const hb = { cx: 0, cy: 0, w: hw, h: hh }, hp = () => headPath(g, hw, hh, asym, hv);
     if (L.hat && L.hatBack) hat(g, L.hat, hw, hh, L, lit);
     under(g, hp, lit);
     shaded(g, hp, hb, '#ffffff', p.shade || L.shade || '#e6e1f4', { lit, blur: 15, push: .09, lift: .08, grow: 1.02 });   // white; a lavender crescent (x0.89) at the far edge only
     if (L.hair) {                                                             // what shows under the hat: a patch at the back of the head
-      const sgn = (p.look || 0) < 0 ? 1 : -1;
-      g.save(); hp(); g.clip(); g.fillStyle = L.hair; g.strokeStyle = PLUM; g.lineWidth = 8;
-      g.beginPath(); g.ellipse(sgn * hw * .56, -hh * .16, hw * .25, hh * .46, sgn * .12, 0, 6.29); g.fill(); g.stroke(); g.restore();
+      const sgn = oriented?(side<0?1:-1):((p.look||0)<0?1:-1);
+      g.save();hp();g.clip();g.fillStyle=L.hair;g.strokeStyle=PLUM;g.lineWidth=8;
+      if(oriented){
+       // Hair covers the rear crown; the side patch becomes visible as the head turns.
+       const rear=clamp((.55-front)/1.55,0,1);
+       const hx=-side*hw*.49,hy=-hh*(.18+.08*rear),rx=hw*(.22+.24*rear),ry=hh*(.43+.03*rear);
+       g.beginPath();g.ellipse(hx,hy,rx,ry,side*.15,0,6.29);g.fill();g.stroke();
+       if(front>.75){g.beginPath();g.ellipse(-hw*.56,-hh*.16,hw*.25,hh*.46,-.12,0,6.29);g.fill();g.stroke();}
+      }else{g.beginPath();g.ellipse(sgn*hw*.56,-hh*.16,hw*.25,hh*.46,sgn*.12,0,6.29);g.fill();g.stroke();}
+      g.restore();
     }
     rimLight(g, hp, hb, p.rim, lit);
     if (p.soot) { g.save(); hp(); g.clip(); g.fillStyle = '#3a3048'; g.globalAlpha = .4 * p.soot; g.beginPath(); g.ellipse(hw * .22, hh * .14, 30, 18, .4, 0, 6.29); g.ellipse(-hw * .3, -hh * .2, 22, 12, -.3, 0, 6.29); g.fill(); g.restore(); }
     ink(g, hp);
     if (L.beard) beard(g, hw, hh, L, lit);
     if (L.hat && !L.hatBack) hat(g, L.hat, hw, hh, L, lit);
-    face(g, hw, hh, p, L);                                                     // after the hat: raised brows stay visible on its edge
+    if(!oriented)face(g,hw,hh,p,L);
+    else if(faceVisibility>0){g.save();hp();g.clip();g.globalAlpha=faceVisibility;g.translate(side*hw*.30,0);g.scale(Math.max(.12,front),1);face(g,hw,hh,{...p,look:side*.25},L);g.restore();}
     if (p.sweat) { g.globalAlpha = Math.min(1, p.sweat); g.fillStyle = '#9fd4ff'; g.strokeStyle = PLUM; g.lineWidth = 5; g.beginPath(); g.moveTo(hw * .44, -hh * .3); g.quadraticCurveTo(hw * .58, -hh * .08, hw * .47, -hh * .04); g.quadraticCurveTo(hw * .35, -hh * .08, hw * .44, -hh * .3); g.fill(); g.stroke(); g.globalAlpha = 1; }
     if (p.laughMarks) { g.strokeStyle = PLUM; g.lineWidth = 6; g.lineCap = 'round'; g.globalAlpha = p.laughMarks; for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const a = (-40 + k * 25) * D2R; g.beginPath(); g.moveTo(s * (hw * .62 + 6), -hh * .1 + Math.sin(a) * 60); g.lineTo(s * (hw * .62 + 36), -hh * .1 + Math.sin(a) * 80); g.stroke(); } g.globalAlpha = 1; }
     g.restore();
