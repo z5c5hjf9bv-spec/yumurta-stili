@@ -1,0 +1,1 @@
+Environment milestone 2.2: procedural sky, extended terrain, leaf geometry and tiled cottage. Same camera and actor as v2.1. No audio or paid API calls.
