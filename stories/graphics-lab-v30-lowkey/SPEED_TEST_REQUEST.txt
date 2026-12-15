@@ -1,0 +1,1 @@
+Bounded CI regression: low-key lighting, reduced ambient and fill, preserved direct sun and desk lamp, nine-point character light visibility, shadow toe. Same scene 300 frames, 720x1280 final, 10 x 30 Turbo. No audio or outline changes.
