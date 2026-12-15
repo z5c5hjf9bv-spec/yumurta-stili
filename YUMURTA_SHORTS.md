@@ -84,3 +84,8 @@ Turbo 2.6 ölçülen sonuç: 3 dk 14 sn (önceki 20 dk 5 sn; tek koşu karşıla
 ### 2.8 gölge kalitesi (öncelik değişikliği)
 
 Kullanıcı isteğiyle kontur sistemi ertelendi. `engine/src/shadows28.js`: sabit yönlü 3072×3072 güneş gölge haritası (önceki 2048×2048), daha sık gölge örneklemesi, ayarlanmış PCF kenar yumuşatma ve bias, 1024×1024 gölgeli atölye spot ışığı, ayak konumuna ve yerden yüksekliğine bağlı temas gölgeleri. AO .48 → .60, yarıçap .38 → .33. Aynı 2.7 kamera rotası, efektleri, animasyonu ve 720×1280 final kalite ayarları korunuyor. Yeni 300 karelik sınırlı regresyon testiyle görsel kalite ve render süresi karşılaştırılacak; iyileşme henüz görsel olarak doğrulanmadı.
+
+
+### 2.9 doğal iç mekân ışığı
+
+2.8 gölge regresyonu başarılı: 3 dk 35 sn, 300 kare. Kullanıcı önceliğiyle kontur ve kaplama işleri ertelendi. `engine/src/lighting29.js`, `house29.js`, `workshop29.js`: gerçek ön, arka ve batı pencere açıklıkları (cam yüzeyi yerine açık pencere), gölge üreten çerçeveler, yönlü güneş, fiziksel sıcak masa lambası ve yumuşak pozlama uyumu. 2B karakter için ışık tonu konuma göre yaklaşık hesaplanıyor; tam 3B ışık tepkisi değil. Önceki 2.8 gölge haritası, animasyon ve 2.7 kamera efektleri korunuyor. Mum sonraki isteğe bağlı varyasyon. 300 kare, 10×30 Turbo regresyon testi; görsel onay bekleniyor.
