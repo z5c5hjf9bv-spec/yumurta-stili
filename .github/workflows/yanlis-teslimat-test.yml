@@ -24,6 +24,13 @@ jobs:
       - name: Hazırlık ve doğal Türkçe ses
         run: |
           set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+          node --input-type=module -e 'import {findChrome} from "./engine/chrome.mjs"; console.log(findChrome())'
           npm install --prefix engine
           python -m pip install numpy "edge-tts==7.4.2"
           node --check "stories/$STORY/story.js"
@@ -49,7 +56,7 @@ jobs:
           mkdir -p output
           ffmpeg -v error -y -i "stories/$STORY/out/quality.mp4" -i "stories/$STORY/voice/voice.wav" -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -af apad -t 5 -movflags +faststart output/Yanlis_Teslimat_HD.mp4
           ffprobe -v error -show_streams -show_format output/Yanlis_Teslimat_HD.mp4
-          ffmpeg -v error -i output/Yanlis_Teslimat_HD.mp4 -af volumedetect -f null -
+          ffmpeg -hide_banner -i output/Yanlis_Teslimat_HD.mp4 -af volumedetect -f null -
       - uses: actions/upload-artifact@v4
         with:
           name: yanlis-teslimat-hd-test
