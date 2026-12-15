@@ -4,10 +4,10 @@ import {box,oval,mesh,material} from './world2.js';
 import {workshop29} from './workshop29.js';
 import {windowWall,addDeskLamp} from './lighting29.js';
 import {FRONT,DOOR_WIDTH} from './continuity252.js';
-export function connectedHouse29(scene,{wood,stone,metal}){
+export function connectedHouse29(scene,{wood,stone,metal,finishes={}){
  const room=new THREE.Group();room.position.z=FRONT-5;scene.add(room);
- workshop29(room,{wood,stone,metal,frontGap:.26});
- const plaster=material('#ddc9a7'),roof=material('#894e39'),trim=material('#634632'),glass=material('#7298ad',.34);
+ workshop29(room,{wood,stone,metal,frontGap:.26,finishes});
+ const plaster=finishes.plaster??material('#ddc9a7'),roof=finishes.roof??material('#894e39'),trim=material('#634632'),glass=material('#7298ad',.34);
  const side=(9-DOOR_WIDTH)/2;
  for(const s of [-1,1]){
   const x=s*(DOOR_WIDTH/2+side/2);
