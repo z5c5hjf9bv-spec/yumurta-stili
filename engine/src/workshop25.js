@@ -1,9 +1,9 @@
 // Small workshop set, built from reusable geometry. Local coordinates match the garden.
 import * as THREE from 'three';
 import {box,beam,oval,mesh,material} from './world2.js';
-export function workshop(parent,{wood,stone,metal}){
+export function workshop(parent,{wood,stone,metal,frontGap=0}){
  const wall=material('#bda98b'),dark=material('#3e4148'),paper=material('#e9d8a8'),red=material('#a74f3c'),green=material('#658b79');
- box(parent,9,.16,10,0,-.055,0,wood);
+ box(parent,9,.16,10-frontGap,0,-.055,-frontGap/2,wood);
  box(parent,9,4.0,.22,0,2,-5,wall);
  box(parent,.22,4,10,4.5,2,0,wall);
  box(parent,.22,4,10,-4.5,2,0,wall);
