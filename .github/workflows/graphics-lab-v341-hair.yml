@@ -1,0 +1,111 @@
+name: Yumurta Render Turbo 3.4.1 - sac stabilitesi
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['stories/graphics-lab-v341-hair/SPEED_TEST_REQUEST.txt']
+permissions:
+  contents: read
+env:
+  YUMURTA_CI: '1'
+  STORY: graphics-lab-v341-hair
+jobs:
+  render:
+    name: 30 kare - parça ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: engine/package-lock.json
+      - name: Syntax preflight before installation
+        run: |
+          node --check engine/src/house29.js
+          node --check engine/src/workshop29.js
+          node --check engine/src/surface31.js
+          node --check engine/src/models32.js
+          node --check engine/src/main.js
+          node --check engine/src/quality33.js
+          node --check engine/src/physics34.js
+          node --check engine/src/hair341.js
+          node --check engine/src/toon.js
+          node --check engine/src/continuity252.js
+          node --check engine/render.mjs
+          node --check "stories/$STORY/story.js"
+      - name: FFmpeg and locked npm dependencies (bounded retries)
+        run: bash engine/ci/prepare-render.sh render
+      - name: Animation and camera regression checks
+        run: |
+          set -euo pipefail
+          node engine/tests/acting24.mjs
+          node engine/tests/camera25.mjs
+          node engine/tests/continuity26.mjs
+          node engine/tests/continuity252.mjs
+          node engine/tests/cameraFx27.mjs
+          node engine/tests/shadows28.mjs
+          node engine/tests/lighting29.mjs
+          node engine/tests/lighting30.mjs
+          node engine/tests/surface31.mjs
+          node engine/tests/models32.mjs
+          node engine/tests/quality33.mjs
+          node engine/tests/physics34.mjs
+          node engine/tests/hair341.mjs
+          node --check engine/src/house252.js
+          node --check engine/src/toon.js
+          node --check engine/src/house26.js
+          node --check engine/src/workshop25.js
+          node --check "stories/$STORY/story.js"
+      - name: Render and validate segment
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          set -euo pipefail
+          start=$((PART*30))
+          end=$((start+30))
+          mkdir -p turbo-output
+          (cd engine && node render.mjs "$STORY" --silent --start-frame="$start" --end-frame="$end" --scale=0.6666666666666666 --profile=final --ssaa=1.25 --preset=fast --crf=14 --name="part-$PART") 2>&1 | tee "turbo-output/render-$PART.log"
+          if grep -Ei 'PAGEERROR|Shader Error|VALIDATE_STATUS false|WebGL: INVALID' "turbo-output/render-$PART.log"; then exit 1; fi
+          grep -F 'Raster: 900x1600 -> 720x1280, SSAA=1.25' "turbo-output/render-$PART.log"
+          cp "stories/$STORY/out/part-$PART.mp4" turbo-output/
+          python3 -c 'import sys; sys.path.insert(0,"engine"); from checkpoints import check; check(sys.argv[1],30,{"W":720,"H":1280,"FPS":30})' "turbo-output/part-$PART.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turbo-part-${{ matrix.part }}
+          path: turbo-output/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+  join:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: turbo-part-*
+          merge-multiple: true
+          path: segments
+      - name: Join and validate without re-encoding
+        run: |
+          set -euo pipefail
+          bash engine/ci/prepare-render.sh join
+          mkdir -p output
+          python3 engine/tests/turbo_join.py segments output 12 30 Grafik_Lab_V341_Hair
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grafik-lab-v341-hair-video
+          path: output/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
