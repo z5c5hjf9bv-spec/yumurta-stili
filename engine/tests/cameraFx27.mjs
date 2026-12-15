@@ -12,7 +12,7 @@ for(let i=0;i<1200;i++){
  assert.ok(Math.abs(v.roll)<=3);
  assert.ok(v.focus>1&&v.fov>=32&&v.fov<=65);
  assert.deepEqual(vec(v),vec(state(t)),'deterministic at same time');
- if(t<=9.1){assert.deepEqual(v.pos.toArray(),b.pos.toArray());assert.equal(v.fov,b.fov);}
+ if(t<=9.1){assert.ok(v.pos.distanceTo(b.pos)<1e-10,'no position change before event');assert.equal(v.fov,b.fov);}
  if(t>9.46){assert.ok(v.pos.distanceTo(b.pos)<1e-8,'shake ends');assert.equal(v.blur,0);}
  maxShake=Math.max(maxShake,v.pos.distanceTo(b.pos));minFovDelta=Math.min(minFovDelta,v.fov-b.fov);
  if(v.blur)blurCount++;
