@@ -1,0 +1,1 @@
+Evaluate two short Turkish takes on CPU. No API credentials, no video render.
