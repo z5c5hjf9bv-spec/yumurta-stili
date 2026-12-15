@@ -1,0 +1,90 @@
+name: Yumurta Render Turbo 2.9 - dogal ic mekan isigi
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['stories/graphics-lab-v29-lighting/SPEED_TEST_REQUEST.txt']
+permissions:
+  contents: read
+env:
+  YUMURTA_CI: '1'
+  STORY: graphics-lab-v29-lighting
+jobs:
+  render:
+    name: 30 kare - parça ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: engine/package-lock.json
+      - name: FFmpeg and locked npm dependencies (bounded retries)
+        run: bash engine/ci/prepare-render.sh render
+      - name: Animation and camera regression checks
+        run: |
+          set -euo pipefail
+          node engine/tests/acting24.mjs
+          node engine/tests/camera25.mjs
+          node engine/tests/continuity26.mjs
+          node engine/tests/continuity252.mjs
+          node engine/tests/cameraFx27.mjs
+          node engine/tests/shadows28.mjs
+          node engine/tests/lighting29.mjs
+          node --check engine/src/house252.js
+          node --check engine/src/toon.js
+          node --check engine/src/house26.js
+          node --check engine/src/workshop25.js
+          node --check "stories/$STORY/story.js"
+      - name: Render and validate segment
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          set -euo pipefail
+          start=$((PART*30))
+          end=$((start+30))
+          mkdir -p turbo-output
+          (cd engine && node render.mjs "$STORY" --silent --start-frame="$start" --end-frame="$end" --scale=0.6666666666666666 --profile=final --preset=fast --crf=16 --name="part-$PART") 2>&1 | tee "turbo-output/render-$PART.log"
+          if grep -Ei 'PAGEERROR|Shader Error|VALIDATE_STATUS false|WebGL: INVALID' "turbo-output/render-$PART.log"; then exit 1; fi
+          cp "stories/$STORY/out/part-$PART.mp4" turbo-output/
+          python3 -c 'import sys; sys.path.insert(0,"engine"); from checkpoints import check; check(sys.argv[1],30,{"W":720,"H":1280,"FPS":30})' "turbo-output/part-$PART.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turbo-part-${{ matrix.part }}
+          path: turbo-output/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+  join:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: turbo-part-*
+          merge-multiple: true
+          path: segments
+      - name: Join and validate without re-encoding
+        run: |
+          set -euo pipefail
+          bash engine/ci/prepare-render.sh join
+          mkdir -p output
+          python3 engine/tests/turbo_join.py segments output 10 30 Grafik_Lab_V29_Lighting
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grafik-lab-v29-lighting-video
+          path: output/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
