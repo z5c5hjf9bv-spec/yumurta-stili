@@ -1,0 +1,1 @@
+Bounded CI regression: bevelled meshes, instanced 672 roof tiles, window and door details, 34 workshop props, preserved physical UV and low-key lighting. Same 300 frames, 720x1280 final, Turbo 10 x 30; no audio or outline changes.
