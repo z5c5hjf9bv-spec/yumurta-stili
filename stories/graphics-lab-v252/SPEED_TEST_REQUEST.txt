@@ -1,0 +1,1 @@
+Bounded CI performance regression: same 2.5.2 300-frame silent visual test, 10 x 30 frames, fixed LTS, locked dependency cache, time-bounded FFmpeg installation, no visual change.
