@@ -1,0 +1,1 @@
+Visual milestone 2.3: deterministic SSAO, softer shadow filtering, environment illumination, higher-resolution surfaces, grass tufts. Same camera as 2.2. No audio or paid API calls.
