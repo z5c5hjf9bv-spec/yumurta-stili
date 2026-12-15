@@ -403,9 +403,8 @@ export class Toon {
       if(oriented){
        // Hair covers the rear crown; the side patch becomes visible as the head turns.
        const rear=clamp((.55-front)/1.55,0,1);
-       const hx=-side*hw*.49,hy=-hh*(.18+.08*rear),rx=hw*(.22+.24*rear),ry=hh*(.43+.03*rear);
+       const hx=-hw*.56*(1-rear)*Math.tanh((side+.30)*4),hy=-hh*(.16+.10*rear),rx=hw*(.25+.21*rear),ry=hh*(.46+.01*rear);
        g.beginPath();g.ellipse(hx,hy,rx,ry,side*.15,0,6.29);g.fill();g.stroke();
-       if(front>.75){g.beginPath();g.ellipse(-hw*.56,-hh*.16,hw*.25,hh*.46,-.12,0,6.29);g.fill();g.stroke();}
       }else{g.beginPath();g.ellipse(sgn*hw*.56,-hh*.16,hw*.25,hh*.46,sgn*.12,0,6.29);g.fill();g.stroke();}
       g.restore();
     }
