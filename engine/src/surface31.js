@@ -98,7 +98,8 @@ export function scaleBoxUV(mesh){
  const {width:w,height:h,depth:d}=g.parameters,uv=g.attributes.uv,n=g.attributes.normal;
  const grain=tag.kind==='wood'||tag.kind==='boards';
  for(let i=0;i<uv.count;i++){
-  const x=Math.abs(n.getX(i)),y=Math.abs(n.getY(i)),z=Math.abs(n.getZ(i));
+  const face=g.userData.bevel32?Math.floor(i/25):-1;
+  const x=face>=0?(face<2?1:0):Math.abs(n.getX(i)),y=face>=0?(face>=2&&face<4?1:0):Math.abs(n.getY(i));
   const U=x>.5?d:w,V=y>.5?d:h;
   const u=uv.getX(i),v=uv.getY(i);
   if(grain&&U>V)uv.setXY(i,v*V/tag.tile,(1-u)*U/tag.tile);
