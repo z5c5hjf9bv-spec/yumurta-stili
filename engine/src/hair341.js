@@ -9,6 +9,9 @@ export function hairline341(angle,yaw){
  return -.24-.66*Math.cos(angle-yaw);
 }
 export function scalpPoint341(angle,q,w,h,asym=0,v={}){
+ q=clamp(q,-1,1);
+ // At either pole the horizontal radius is exactly zero, including floating-point roundoff.
+ if(1-Math.abs(q)<1e-12)return [0,h*.5*(v.r||1)*Math.sign(q)];
  const n=q<0?(v.nT??1.75):(v.nB??2.3);
  const span=Math.pow(Math.max(0,1-Math.pow(Math.abs(q),n)),1/n);
  let x=span*Math.sin(angle);
@@ -25,7 +28,7 @@ export function hairPaths341(yaw,w,h,asym=0,v={},segments=64){
  // Follow the same head contour as headPath, then the projected hairline.
  for(let i=0;i<=segments;i++)outline.push(scalpPoint341(-HALF,-1+(left+1)*i/segments,w,h,asym,v));
  outline.push(...line.slice(1));
- for(let i=1;i<=segments;i++)outline.push(scalpPoint341(HALF,right+(-1-right)*i/segments,w,h,asym,v));
+ for(let i=1;i<=segments;i++)outline.push(scalpPoint341(HALF,i===segments?-1:right+(-1-right)*i/segments,w,h,asym,v));
  return {line,outline};
 }
 export function drawHair341(g,yaw,w,h,asym,v){
