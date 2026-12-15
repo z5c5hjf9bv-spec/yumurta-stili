@@ -23,7 +23,15 @@ manifest=folder/"concat.txt"
 manifest.write_text("".join(f"file '{p.as_posix()}'\n" for p in parts))
 target=out/(name+".mp4")
 subprocess.run(["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",str(manifest),"-map","0:v:0","-c","copy","-movflags","+faststart",str(target)],check=True)
-check(target,total,plan)
+# MP4 concat rounds segment timestamps to the container time base.
+# Keep exact frame count and nominal FPS, allow <0.01 fps average-rate rounding.
+from checkpoints import probe as probe_video
+from fractions import Fraction
+v=probe_video(target)
+assert int(v["nb_read_frames"])==total
+assert (int(v["width"]),int(v["height"]),v["codec_name"],v["pix_fmt"])==(plan["W"],plan["H"],"h264","yuv420p")
+assert Fraction(v["r_frame_rate"])==plan["FPS"]
+assert abs(float(Fraction(v["avg_frame_rate"]))-plan["FPS"])<.01,v
 subprocess.run(["ffmpeg","-v","error","-i",str(target),"-f","null","-"],check=True)
 probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_format","-show_streams","-of","json",str(target)]))
 assert abs(float(probe["format"]["duration"])-total/plan["FPS"])<.05
