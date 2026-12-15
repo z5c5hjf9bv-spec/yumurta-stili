@@ -1,0 +1,38 @@
+name: Yumurta Shorts - Duygulu kadın anlatıcı testi
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['engine/audio/FEMALE_EMOTION_REQUEST.txt']
+permissions:
+  contents: read
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '2'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install pocket-tts-turkish numpy
+          python -m py_compile engine/audio/pocket_emotion_test.py
+      - name: Render three female voices
+        run: python engine/audio/pocket_emotion_test.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: duygulu-kadin-anlatici
+          path: female-emotion-test/
+          retention-days: 7
+          if-no-files-found: error
