@@ -104,3 +104,8 @@ Kullanıcı isteğiyle kontur sistemi ertelendi. `engine/src/shadows28.js`: sabi
 ### 3.2 detaylı 3B model kütüphanesi
 
 3.1 PBR testi başarıyla tamamlandı: 3 dk, 300 kare. Kullanıcının onayıyla model kalitesi önceliklendirildi. `models32.js`: gerçek yuvarlatılmış kutu kenarları, 672 instanced çatı kiremidi, çatı mahyası, pencere pervazları, kapıya bağlı menteşe ve metal aksam, tezgâh mengenesi, alet kutusu, duvar aletleri, tabure ve seramik kaplar. 3.1 fiziksel UV ölçeği bevel yüzlerine de uygulanıyor. Mevcut ışık, kamera, yürüyüş, ses ve kontur ayarları korunuyor. Dış cephe ilaveleri gerçek GPU gölgelerine katılır; 2B karakterin CPU ışık örneklemesinde alttaki ev geometrisi kullanılır. Ağaç geometrisi değiştirilmedi. 300 kareli Turbo regresyonu, 301 kamera/aktör açıklık örneği ve görsel değerlendirme planlandı.
+
+
+### 3.3 görüntü netliği ve kumlanma azaltma
+
+3.2 model testi başarıyla tamamlandı: 3 dk 51 sn, 300 kare; kullanıcı olumlu değerlendirdi. Aynı 3.2 sahnesi ve ışık, kamera rotası, gölge, model ve kaplamalar korunuyor. `quality33.js` ve opt-in `--ssaa=1.25`: 900×1600 iç raster, kaliteli uzamsal küçültme, 720×1280 çıktı. Önceki profiller varsayılan 1x. Temel DOF coc 2.8 → 2.1, odak tepkisi aynı; FFmpeg CRF16 →14, preset fast. Kare başına %56.25 daha çok iç piksel; görsel iyileşme ve süre henüz ölçülmedi. Bu uzamsal supersampling yaklaşımıdır, tam temporal anti-aliasing veya gerçek zamansal gürültü giderme değildir. Turbo 10×30 kare, test ve görsel karşılaştırma bekleniyor. Kontur ve ses değişmedi.
