@@ -9,7 +9,7 @@ function mapFrom(w,h,fill,repeat,color=false){
  g.putImageData(im,0,0);
  const t=new THREE.CanvasTexture(c);t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...repeat);t.anisotropy=8;return t;
 }
-export function surface2(kind,{seed=1,repeat=[1,1],size=512}={}){
+export function surface2(kind,{seed=1,repeat=[1,1],size=512,detail=false}={}){
  const R=rng(seed),n=size,grid=32,noise=Array.from({length:grid*grid},()=>R());
  const h=new Float32Array(n*n),r=new Float32Array(n*n);
  const colors=new Uint8Array(n*n*3);
@@ -24,13 +24,19 @@ export function surface2(kind,{seed=1,repeat=[1,1],size=512}={}){
   if(kind==='stone'){const row=Math.floor(y/(n/8)),u=((x+(row%2)*n/8)%(n/4))/(n/4),v=(y%(n/8))/(n/8);const edge=Math.min(u,1-u,v,1-v);const bevel=clamp(edge/.055);relief=.14+bevel*.65+grain*.10;shade=(.58+.42*bevel)*(1+grain*.16);rough=.9;}
   if(kind==='wood'){const plank=x/(n/8),edge=Math.min(plank%1,1-plank%1),line=clamp(edge/.035);const grainLine=Math.sin(x*.29+soft(x,y)*8+Math.sin(y*.025)*.8);relief=.16+.62*line+grainLine*.035+grain*.05;shade=(.64+.36*line)*(1+grainLine*.07+grain*.19);rough=.72;}
   if(kind==='metal'){relief=.5+grain*.04+Math.sin(y*.8)*.008;shade=1+grain*.08;rough=.38+grain*.12;}
+  if(detail){
+   // Larger scale colour variation, with restrained high frequency relief to avoid sparkling.
+   const broad=soft(x*.25,y*.25)-.5,mid=soft(x*2,y*2)-.5;
+   shade*=1+broad*.18+mid*.065;relief+=mid*.022;
+   if(kind==='soil'||kind==='grass'){shade*=1+Math.sin(x/n*12.566+grain*2)*.028;relief+=broad*.06;}
+  }
   h[i]=clamp(relief);r[i]=clamp(rough+grain*.1);for(let k=0;k<3;k++)colors[i*3+k]=Math.round(255*clamp(base[k]*shade/255));
  }
  const get=(x,y)=>h[((y+n)%n)*n+((x+n)%n)];
  const map=mapFrom(n,n,(x,y)=>colors.subarray(3*(y*n+x),3*(y*n+x)+3),repeat,true);
  const normalMap=mapFrom(n,n,(x,y)=>{const a=(get(x-1,y)-get(x+1,y))*2,b=(get(x,y+1)-get(x,y-1))*2,z=Math.hypot(a,b,1);return [(a/z*.5+.5)*255,(b/z*.5+.5)*255,(1/z*.5+.5)*255];},repeat);
  const roughnessMap=mapFrom(n,n,(x,y)=>{const v=r[y*n+x]*255;return [v,v,v];},repeat);
- return new THREE.MeshStandardMaterial({map,normalMap,roughnessMap,normalScale:new THREE.Vector2(.65,.65),roughness:1,metalness:kind==='metal'?.5:0});
+ return new THREE.MeshStandardMaterial({map,normalMap,roughnessMap,normalScale:new THREE.Vector2(detail?.48:.65,detail?.48:.65),roughness:1,metalness:kind==='metal'?.5:0});
 }
 // Thin curved grass blades, grouped as instances rather than thousands of draw calls.
 export function grass2(p,{count=4200,x=0,z=0,w=12,d=12,seed=10}={}){
