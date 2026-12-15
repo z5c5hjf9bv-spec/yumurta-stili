@@ -74,3 +74,8 @@ Not: 2.5.2 testinde beş iş tamamlanmışken bir iş Dependencies aşamasında 
 2.5.2 referans koşusu 49625120180: 300 kare, 6×50, 720×1280, final/fast/CRF16, sessiz. Uçtan uca 20 dk 4 sn. Beş iş 16–38 sn hazırlık, bir iş 17 dk 10 sn hazırlık (Ubuntu Azure apt arşivinden FFmpeg indirmesi; npm 2 sn). Gerçek parça render+kontrol süreleri 94–145 sn; birleştirme işi 40 sn.
 
 Yeni izole hız testi: aynı story.js ve aynı görüntü/FFmpeg kalite ayarları, 10×30 kare, Ubuntu 24.04 LTS, npm ci + lockfile önbelleği, hazır FFmpeg varsa kurulum yok, yoksa resmi Ubuntu arşivi ve 120 sn/deneme, en çok iki deneme. Başarılı parçaları aynı koşuda artifact olarak koru; başarısız işler için Re-run failed jobs. İş süresi sınırı 12 dk. Ayrı hazırlık/render/birleştirme zamanları raporlanır. Önceki 6 parçalı akış yedek olarak korunmuştur. Bu çoklu değişkenli sistem karşılaştırmasıdır; tek bir optimizasyonun hız katkısı ayrıca ölçülmemiştir. Hız artışı ve görüntü devamlılığı yeni koşu bitmeden doğrulanmış sayılmaz.
+
+
+### 2.7 olay tabanlı kamera efektleri
+
+Turbo 2.6 ölçülen sonuç: 3 dk 14 sn (önceki 20 dk 5 sn; tek koşu karşılaştırması, eski koşuda istisnai FFmpeg gecikmesi). Yeni `engine/src/cameraFx27.js` mutlak zamanda kamera sarsıntısı, optik yakınlaşma, roll, odak ve hafif handheld hareketi üretir. `stories/graphics-lab-v27` 10 saniyelik sessiz regresyon sahnesinde şaşırma 9.10 sn, sarsıntı .36 sn, yakınlaşma .20 sn; kapı geçişinde efekt yok. Kamera/animasyon için 1200 zaman örneği kontrolü, 10×30 kare Turbo testi. Kontur ve ses değişmedi. Görsel inceleme bekleniyor.
