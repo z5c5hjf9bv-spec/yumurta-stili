@@ -326,13 +326,13 @@ export class Toon {
     const bodyTop = 306 + bob, bodyBot = sit ? 820 : robe ? 965 : 648 + bob * .5;
     const bw = L.bodyW || 184;
     // legs
-    if (!robe) for (const s of [-1, 1]) {
+    if (!robe && !p.noLegs) for (const s of [-1, 1]) {
       g.strokeStyle = PLUM; g.lineWidth = LIMB; g.lineCap = 'round';
       const stride = (p.walk || 0) * s, lift = Math.max(0, -stride) * .44;
       const fx = cx + s * 40 + stride, fy = SOLE - 14 - lift;
       g.beginPath(); g.moveTo(cx + s * 36, bodyBot - 20); g.lineTo(cx + s * 38 + stride * .42, (bodyBot + SOLE) / 2 - lift * .3); g.lineTo(fx, fy); g.stroke();
       g.fillStyle = PLUM; g.beginPath(); g.ellipse(fx + s * 13, fy + 2, 27, 13, 0, 0, 6.29); g.fill();
-    } else if (!sit) for (const s of [-1, 1]) { g.fillStyle = PLUM; g.beginPath(); g.ellipse(cx + s * 50, SOLE - 12, 30, 14, 0, 0, 6.29); g.fill(); }
+    } else if (robe && !sit && !p.noLegs) for (const s of [-1, 1]) { g.fillStyle = PLUM; g.beginPath(); g.ellipse(cx + s * 50, SOLE - 12, 30, 14, 0, 0, 6.29); g.fill(); }
     // body: a pill (coat) or a bell (robe)
     const tw = bw * (robe ? .8 : .86), bwid = sit ? bw * 1.85 : robe ? bw * 1.3 : bw;
     const bodyPath = () => {
