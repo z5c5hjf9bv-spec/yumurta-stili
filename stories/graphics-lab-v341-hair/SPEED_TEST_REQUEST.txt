@@ -1,1 +1,3 @@
 Bounded CI regression: head-local scalp hairline projection, 360-degree wrap and mirror continuity, unchanged 3.4 physics scene, character colors and head shape. 360 frames, 12 seconds, 12 x 30, max 10 concurrent, 900x1600 raster -> 720x1280, CRF14. Silent. No other visual changes.
+
+Retry after fixing exact crown endpoint rounding. All original geometry tolerances retained.
