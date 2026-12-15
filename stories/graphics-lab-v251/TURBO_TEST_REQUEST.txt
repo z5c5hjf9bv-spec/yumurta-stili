@@ -1,0 +1,1 @@
+Bounded CI camera continuity regression test. Ten seconds, single world, real hinged door, no teleport, 300 frames, 6 x 50 frames, silent. Keep outline settings unchanged.
