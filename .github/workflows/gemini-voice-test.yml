@@ -1,0 +1,40 @@
+name: Yumurta Shorts - Gemini ses denemesi
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['engine/audio/GEMINI_TEST_REQUEST.txt']
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check credentials
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          test -n "$GEMINI_API_KEY" || { echo "GEMINI_API_KEY Actions secret required"; exit 1; }
+      - name: Dependencies
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python -m pip install google-genai
+          python -m py_compile engine/audio/gemini_audition.py
+      - name: Expressive speech
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python engine/audio/gemini_audition.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gemini-voice-test
+          path: gemini-voice-test/
+          retention-days: 7
+          if-no-files-found: error
