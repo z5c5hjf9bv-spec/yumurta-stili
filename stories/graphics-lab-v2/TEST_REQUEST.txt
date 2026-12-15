@@ -1,0 +1,1 @@
+Graphics engine milestone 1: independent materials, shadows, vegetation and camera test. No TTS or paid API calls.
