@@ -1,0 +1,1 @@
+Compare same camera and actor against graphics lab v2.0. Validate display conversion, FXAA, foliage and detail geometry. No paid audio.
