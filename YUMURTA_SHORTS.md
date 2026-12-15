@@ -99,3 +99,8 @@ Kullanıcı isteğiyle kontur sistemi ertelendi. `engine/src/shadows28.js`: sabi
 ### 3.1 PBR kaplama ve yüzey kalitesi
 
 3.0 derin gölge testi başarılı (3 dk 50 sn) ve kullanıcı ışığı daha iyi buldu. Işık ve kamera değerleri korunuyor. `surface31.js`: dokuz deterministik periyodik yüzey ailesi (wood, boards, stone, plaster, interior, roof, soil, grass, metal), 512/1024 çözünürlükte ayrı sRGB renk, lineer normal ve roughness haritaları; fiziksel ölçekli box UV, mipmap ve anisotropic filtreleme. `house29.js` ve `workshop29.js` isteğe bağlı finishes, varsayılan eski malzemeler. Dokular prosedürel; fiziksel geometri kabartması yok, normal haritası ile yaklaşım. Ek render pass yok. 300 kareli Turbo regresyon testi; görsel onay ve süre ölçümü bekleniyor. Kontur ve ses değişmedi.
+
+
+### 3.2 detaylı 3B model kütüphanesi
+
+3.1 PBR testi başarıyla tamamlandı: 3 dk, 300 kare. Kullanıcının onayıyla model kalitesi önceliklendirildi. `models32.js`: gerçek yuvarlatılmış kutu kenarları, 672 instanced çatı kiremidi, çatı mahyası, pencere pervazları, kapıya bağlı menteşe ve metal aksam, tezgâh mengenesi, alet kutusu, duvar aletleri, tabure ve seramik kaplar. 3.1 fiziksel UV ölçeği bevel yüzlerine de uygulanıyor. Mevcut ışık, kamera, yürüyüş, ses ve kontur ayarları korunuyor. Dış cephe ilaveleri gerçek GPU gölgelerine katılır; 2B karakterin CPU ışık örneklemesinde alttaki ev geometrisi kullanılır. Ağaç geometrisi değiştirilmedi. 300 kareli Turbo regresyonu, 301 kamera/aktör açıklık örneği ve görsel değerlendirme planlandı.
