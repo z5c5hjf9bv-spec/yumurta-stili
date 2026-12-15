@@ -1,0 +1,1 @@
+Bounded camera CI test: 10 seconds, 300 frames, 6 x 50 frames, two environments, five camera phases, silent. Same 720x1280 final quality.
