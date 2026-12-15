@@ -1,0 +1,1 @@
+Character milestone 2.4: planted world-space feet, articulated legs, acceleration/deceleration, reaction and wave. Six-second silent test.
