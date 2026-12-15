@@ -1,0 +1,1 @@
+Bounded CI visual regression: 2.7 camera scene with higher-density stable sun shadows, indoor spot shadow, foot contact shadows and local AO. 300 frames, 720x1280, 10 x 30 Turbo, no outline or audio changes.
