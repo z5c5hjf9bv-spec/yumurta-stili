@@ -94,3 +94,8 @@ Kullanıcı isteğiyle kontur sistemi ertelendi. `engine/src/shadows28.js`: sabi
 ### 3.0 derin gölgeler ve low-key aydınlatma
 
 2.9 regresyonu başarılı: 3 dk 25 sn, 300 kare. Kullanıcının daha karanlık ışıksız bölgeler isteğiyle ortam ışığı .48 → .12, çevre .27 → .075, gölgesiz dolgu .16 → .025; doğrudan güneş 2.3 ve masa lambası korunuyor. `lighting30.js` dokuz vücut noktasıyla ev geometrisi/kapı üzerinden güneş ve spot görünürlüğü örnekler, 2B karakter tonunu yaklaşık hesaplar (tam piksel bazlı 3B ışık tepkisi değil, ağaç gölgeleri örneklenmez). `post.js` opt-in shadowDepth eğrisi parlak tonları korur; varsayılan 0 önceki sahneleri korur. Lift ve bloom düşürüldü, iç pozlama telafisi .16 yerine .045. 300 kareli Turbo regresyon testi; görsel onay bekleniyor. Kaplama, kontur ve ses değişmedi.
+
+
+### 3.1 PBR kaplama ve yüzey kalitesi
+
+3.0 derin gölge testi başarılı (3 dk 50 sn) ve kullanıcı ışığı daha iyi buldu. Işık ve kamera değerleri korunuyor. `surface31.js`: dokuz deterministik periyodik yüzey ailesi (wood, boards, stone, plaster, interior, roof, soil, grass, metal), 512/1024 çözünürlükte ayrı sRGB renk, lineer normal ve roughness haritaları; fiziksel ölçekli box UV, mipmap ve anisotropic filtreleme. `house29.js` ve `workshop29.js` isteğe bağlı finishes, varsayılan eski malzemeler. Dokular prosedürel; fiziksel geometri kabartması yok, normal haritası ile yaklaşım. Ek render pass yok. 300 kareli Turbo regresyon testi; görsel onay ve süre ölçümü bekleniyor. Kontur ve ses değişmedi.
