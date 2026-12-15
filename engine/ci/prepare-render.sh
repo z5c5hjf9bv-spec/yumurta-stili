@@ -28,8 +28,13 @@ if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
   retry FFmpeg bash -c '
     set -e
     sudo dpkg --configure -a
-    sudo apt-get -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o Acquire::Retries=0 update
-    sudo apt-get -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o Acquire::Retries=0 install -y --no-install-recommends ffmpeg
+    # FFmpeg only needs Ubuntu repositories. Avoid unrelated third-party feeds.
+    source=/etc/apt/sources.list.d/ubuntu.sources
+    if [ ! -s "$source" ]; then source=/etc/apt/sources.list; fi
+    test -s "$source"
+    opts=(-o "Dir::Etc::sourcelist=$source" -o Dir::Etc::sourceparts=- -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o Acquire::Retries=0)
+    sudo apt-get "${opts[@]}" update
+    sudo apt-get "${opts[@]}" install -y --no-install-recommends ffmpeg
   '
 fi
 ffmpeg -version | sed -n '1p'
