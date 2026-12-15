@@ -1,0 +1,39 @@
+name: Yumurta Shorts - ElevenLabs v4 ses testi
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['engine/audio/ELEVENLABS_TEST_REQUEST.txt']
+permissions:
+  contents: read
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check credentials
+        run: test -n "$ELEVENLABS_API_KEY" || { echo "ELEVENLABS_API_KEY repository Actions secret required"; exit 1; }
+      - name: Validate dependencies
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python -m py_compile engine/audio/elevenlabs_audition.py
+      - name: Render up to two short samples
+        run: python engine/audio/elevenlabs_audition.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: elevenlabs-voice-test
+          path: elevenlabs-voice-test/
+          retention-days: 7
+          if-no-files-found: warn
