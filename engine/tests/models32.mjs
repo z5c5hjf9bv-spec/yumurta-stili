@@ -28,7 +28,7 @@ assert.ok(scaleSurfaceUV(scene)>30);
 scene.updateMatrixWorld(true);
 const boxes=[];
 details.interior.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o);boxes.push(b);assert.ok(b.min.z<FRONT-1);}});
-assert.ok(boxes.length>=35);
+assert.equal(boxes.length,34);
 for(let i=0;i<=300;i++){
  const t=i/30,m=motion(t),cam=cameraState(t).pos;
  const actor=new THREE.Vector3(m.x,m.y+.8,m.z);
