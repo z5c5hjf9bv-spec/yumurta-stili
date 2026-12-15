@@ -1,1 +1,3 @@
 Bounded CI regression: nine deterministic PBR surface families, physical box UV scale, normal and roughness maps, mipmaps. Same 3.0 lights, camera, geometry and 300 frames, 720x1280 final, Turbo 10 x 30. No audio or outline changes.
+
+Retry after fixing missing destructuring brace; preflight syntax check added. Same bounded regression scene and quality.
