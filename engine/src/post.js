@@ -120,12 +120,21 @@ varying vec2 vUv;
 uniform sampler2D tComp; uniform sampler2D tB0; uniform sampler2D tB1; uniform sampler2D tB2; uniform sampler2D tB3; uniform sampler2D tB4; uniform vec2 res;
 uniform float sat; uniform vec3 lift; uniform vec3 gain; uniform float vignette; uniform float contrast;
 uniform float flash; uniform vec3 tint; uniform float bloom;
+uniform float displaySRGB; uniform float exposure;
+vec3 linearToDisplay(vec3 x){ x=max(x,vec3(0.0)); return mix(x*12.92,1.055*pow(x,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),x)); }
 void main(){
   vec3 c = texture2D(tComp, vUv).rgb;
   vec3 b = texture2D(tB0, vUv).rgb * 0.5 + texture2D(tB1, vUv).rgb * 0.8 + texture2D(tB2, vUv).rgb * 1.5 + texture2D(tB3, vUv).rgb * 2.6 + texture2D(tB4, vUv).rgb * 2.8;
   b /= 1.0 + 0.45 * max(b.r, max(b.g, b.b));       // shoulder: a wide halo without a burnt-out core
   c += b * bloom;
   c *= tint;
+  if(displaySRGB > 0.5){
+    c *= exposure;
+    // Preserve diffuse white while gently compressing overbright highlights.
+    float p=max(c.r,max(c.g,c.b));
+    if(p>0.8){float shoulder=0.8+0.2*(1.0-exp(-(p-0.8)/0.2));c*=shoulder/p;}
+    c=linearToDisplay(c);
+  }
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, sat);
   c = (c - 0.5) * contrast + 0.5;
@@ -136,6 +145,24 @@ void main(){
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
 
+// Edge-aware final display-space antialiasing. Opt-in for new scenes.
+const AA_FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tColor; uniform vec2 texel;
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){
+ vec3 m=texture2D(tColor,vUv).rgb;
+ float l=lum(m),nw=lum(texture2D(tColor,vUv+texel*vec2(-1.,1.)).rgb),ne=lum(texture2D(tColor,vUv+texel).rgb),sw=lum(texture2D(tColor,vUv-texel).rgb),se=lum(texture2D(tColor,vUv+texel*vec2(1.,-1.)).rgb);
+ float lo=min(l,min(min(nw,ne),min(sw,se))),hi=max(l,max(max(nw,ne),max(sw,se)));
+ if(hi-lo<max(.04,hi*.12)){gl_FragColor=vec4(m,1.);return;}
+ vec2 d=vec2(-((nw+ne)-(sw+se)),(nw+sw)-(ne+se));
+ float reduce=max((nw+ne+sw+se)*.03125,.0078125);
+ d=clamp(d/(min(abs(d.x),abs(d.y))+reduce),vec2(-6.),vec2(6.))*texel;
+ vec3 a=.5*(texture2D(tColor,vUv+d*(-1./6.)).rgb+texture2D(tColor,vUv+d*(1./6.)).rgb);
+ vec3 b=.5*a+.25*(texture2D(tColor,vUv+d*(-.5)).rgb+texture2D(tColor,vUv+d*.5).rgb);
+ float lb=lum(b);gl_FragColor=vec4(lb<lo||lb>hi?a:b,1.);
+}`;
 export class Post {
   constructor(renderer, W, H, { lensSamples = 40 } = {}) {
     this.r = renderer; this.W = W; this.H = H;
@@ -147,7 +174,7 @@ export class Post {
     this.rtWorld = mk(true); this.rtNormal = mk(true); this.rtInk = mk(false); this.rtLens = mk(false);
     this.rtChars = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
     this.rtChars.depthTexture = new THREE.DepthTexture(W, H); this.rtChars.depthTexture.type = THREE.UnsignedIntType;
-    this.rtComp = mk(false);
+    this.rtComp = mk(false); this.rtGrade = mk(false);
     // bloom chain: W/4 ... W/64 (two targets per level: blur across, then down)
     this.bl = [4, 8, 16, 32, 64].map(d => { const w = Math.max(2, Math.round(W / d)), h = Math.max(2, Math.round(H / d));
       const t = () => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false }); return { w, h, a: t(), b: t() }; });
@@ -175,8 +202,9 @@ export class Post {
     this.final = quad(FINAL_FRAG, {
       tComp: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, tB3: { value: null }, tB4: { value: null }, res: { value: res }, bloom: { value: .9 },
       sat: { value: 1.12 }, lift: { value: new THREE.Vector3(.055, .045, .09) }, gain: { value: new THREE.Vector3(1, 1, 1) },
-      vignette: { value: .22 }, contrast: { value: 1.06 }, flash: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) },
+      displaySRGB: { value: 0 }, exposure: { value: 1 }, vignette: { value: .22 }, contrast: { value: 1.06 }, flash: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) },
     });
+    this.aa=quad(AA_FRAG,{tColor:{value:this.rtGrade.texture},texel:{value:new THREE.Vector2(1/W,1/H)}});
   }
   // look: { focus, coc (px at 1080 wide), range, sat, lift:[r,g,b], vignette, flash, tint:[r,g,b], bloom, bloomAt (threshold) }
   render(scene, cam, look = {}) {
@@ -201,7 +229,7 @@ export class Post {
     const iu = this.ink.m.uniforms;
     iu.tColor.value = this.rtWorld.texture; iu.tDepth.value = this.rtWorld.depthTexture; iu.tNormal.value = this.rtNormal.texture;
     iu.near.value = cam.near; iu.far.value = cam.far;
-    if (look.ink != null) iu.inkStrength.value = look.ink;
+    iu.inkStrength.value = look.ink ?? .95;
     r.setRenderTarget(this.rtInk); r.render(this.ink.s, this.fsCam);
 
     const lu = this.lens.m.uniforms;
@@ -231,6 +259,8 @@ export class Post {
     fu.contrast.value = look.contrast ?? 1.06;
     const L = look.lift ?? [.055, .045, .09]; fu.lift.value.set(...L);
     const T = look.tint ?? [1, 1, 1]; fu.tint.value.set(...T);
-    r.setRenderTarget(null); r.render(this.final.s, this.fsCam);
+    fu.displaySRGB.value=look.displaySRGB?1:0; fu.exposure.value=look.exposure ?? 1;
+    r.setRenderTarget(look.aa?this.rtGrade:null); r.render(this.final.s, this.fsCam);
+    if(look.aa){r.setRenderTarget(null);r.render(this.aa.s,this.fsCam);}
   }
 }
