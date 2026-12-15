@@ -157,7 +157,7 @@ varying vec2 vUv;
 uniform sampler2D tComp; uniform sampler2D tB0; uniform sampler2D tB1; uniform sampler2D tB2; uniform sampler2D tB3; uniform sampler2D tB4; uniform vec2 res;
 uniform float sat; uniform vec3 lift; uniform vec3 gain; uniform float vignette; uniform float contrast;
 uniform float flash; uniform vec3 tint; uniform float bloom;
-uniform float displaySRGB; uniform float exposure;
+uniform float displaySRGB; uniform float exposure; uniform float shadowDepth;
 vec3 linearToDisplay(vec3 x){ x=max(x,vec3(0.0)); return mix(x*12.92,1.055*pow(x,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),x)); }
 void main(){
   vec3 c = texture2D(tComp, vUv).rgb;
@@ -167,6 +167,9 @@ void main(){
   c *= tint;
   if(displaySRGB > 0.5){
     c *= exposure;
+    // Opt-in shadow toe: leave lit surfaces and highlights intact.
+    float shadowLuma=dot(max(c,vec3(0.0)),vec3(.2126,.7152,.0722));
+    c*=mix(1.0-shadowDepth,1.0,smoothstep(.018,.28,shadowLuma));
     // Preserve diffuse white while gently compressing overbright highlights.
     float p=max(c.r,max(c.g,c.b));
     if(p>0.8){float shoulder=0.8+0.2*(1.0-exp(-(p-0.8)/0.2));c*=shoulder/p;}
@@ -240,7 +243,7 @@ export class Post {
     this.final = quad(FINAL_FRAG, {
       tComp: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, tB3: { value: null }, tB4: { value: null }, res: { value: res }, bloom: { value: .9 },
       sat: { value: 1.12 }, lift: { value: new THREE.Vector3(.055, .045, .09) }, gain: { value: new THREE.Vector3(1, 1, 1) },
-      displaySRGB: { value: 0 }, exposure: { value: 1 }, vignette: { value: .22 }, contrast: { value: 1.06 }, flash: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) },
+      displaySRGB: { value: 0 }, exposure: { value: 1 }, shadowDepth: { value: 0 }, vignette: { value: .22 }, contrast: { value: 1.06 }, flash: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) },
     });
     this.aa=quad(AA_FRAG,{tColor:{value:this.rtGrade.texture},texel:{value:new THREE.Vector2(1/W,1/H)}});
   }
@@ -305,7 +308,7 @@ export class Post {
     fu.contrast.value = look.contrast ?? 1.06;
     const L = look.lift ?? [.055, .045, .09]; fu.lift.value.set(...L);
     const T = look.tint ?? [1, 1, 1]; fu.tint.value.set(...T);
-    fu.displaySRGB.value=look.displaySRGB?1:0; fu.exposure.value=look.exposure ?? 1;
+    fu.displaySRGB.value=look.displaySRGB?1:0; fu.exposure.value=look.exposure ?? 1; fu.shadowDepth.value=Math.max(0,Math.min(.85,look.shadowDepth??0));
     r.setRenderTarget(look.aa?this.rtGrade:null); r.render(this.final.s, this.fsCam);
     if(look.aa){r.setRenderTarget(null);r.render(this.aa.s,this.fsCam);}
   }
