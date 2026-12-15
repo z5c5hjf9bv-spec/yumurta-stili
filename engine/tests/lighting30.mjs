@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {LOW_KEY,toneAt,shadowVisibility} from '../src/lighting30.js';
+import {connectedHouse29} from '../src/house29.js';
+import {configureSunShadow} from '../src/shadows28.js';
+import {motion,cameraState} from '../src/continuity252.js';
+assert.ok(LOW_KEY.ambient<=.12&&LOW_KEY.environment<=.075&&LOW_KEY.fill<=.025);
+const actor={x:0,y:0,z:-6},cam={z:-7};
+const dark=toneAt(actor,cam,0,0),lit=toneAt(actor,cam,1,0),warm=toneAt(actor,cam,0,1);
+assert.ok(dark.tint.every(v=>v<.10));
+assert.deepEqual(lit.tint,[1,1,1]);
+assert.ok(warm.tint[0]>warm.tint[1]&&warm.tint[1]>warm.tint[2]&&warm.tint[0]>.7);
+const scene=new THREE.Scene(),m=new THREE.MeshStandardMaterial({color:'#937154'});
+const door=connectedHouse29(scene,{wood:m,stone:m,metal:m});
+const sun=new THREE.DirectionalLight('#fff0ce',2.3);sun.position.set(-5,9,5);sun.target.position.set(0,0,-2);
+const d=configureSunShadow(sun);
+scene.updateMatrixWorld(true);
+const spot=scene.children.find(o=>o.isSpotLight);assert.ok(spot);
+const sample=shadowVisibility(scene.children,d,spot);
+let prev=1,minSun=1,maxSun=0;
+for(let i=0;i<300;i++){
+ const t=i/30,a=motion(t);door.rotation.y=a.door;door.updateMatrixWorld(true);
+ const l=sample(a),v=toneAt(a,cameraState(t).pos,l.sun,l.lamp);
+ assert.ok(l.sun>=0&&l.sun<=1&&l.lamp>=0&&l.lamp<=1);
+ assert.deepEqual(l,sample(a));
+ assert.ok(v.tint.every(x=>Number.isFinite(x)&&x>=.09-1e-8&&x<=1));
+ assert.ok(Math.abs(v.exposure-prev)<.02);
+ minSun=Math.min(minSun,l.sun);maxSun=Math.max(maxSun,l.sun);prev=v.exposure;
+}
+assert.ok(maxSun>.8&&minSun<.3,'scene must contain both direct sun and blocked light');
+console.log('Low-key lighting test passed: bright sun, deep shade, warm lamp tint and 300 deterministic visibility samples.');
