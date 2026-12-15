@@ -10,6 +10,7 @@
 //   body   a pill narrower than the head, stick limbs as thick as the outline, mitten hands, 3.5 heads tall
 // (analiz/karakter.md has the numbers and where each one comes from.)
 import * as THREE from 'three';
+import {drawHair341} from './hair341.js';
 
 export const PLUM = '#2a1a2c';
 const CW = 768, CH = 1184, TOP = 160, SOLE = 1000;   // TOP = head-room above design y = 0
@@ -400,7 +401,9 @@ export class Toon {
     if (L.hair) {                                                             // what shows under the hat: a patch at the back of the head
       const sgn = oriented?(side<0?1:-1):((p.look||0)<0?1:-1);
       g.save();hp();g.clip();g.fillStyle=L.hair;g.strokeStyle=PLUM;g.lineWidth=8;
-      if(oriented){
+      if(oriented&&p.hair341){
+       drawHair341(g,p.viewYaw,hw,hh,asym,hv);
+      }else if(oriented){
        // Hair covers the rear crown; the side patch becomes visible as the head turns.
        const rear=clamp((.55-front)/1.55,0,1);
        const hx=-hw*.56*(1-rear)*Math.tanh((side+.30)*4),hy=-hh*(.16+.10*rear),rx=hw*(.25+.21*rear),ry=hh*(.46+.01*rear);
