@@ -57,8 +57,7 @@ export class PlantedLegs {
   for(const o of [part.visible,part.caster]){o.position.copy(pos);o.scale.copy(scale);o.quaternion.copy(quaternion);}
  }
  bone(part,a,b){const d=b.clone().sub(a);this.transform(part,a.clone().lerp(b,.5),new THREE.Vector3(1,d.length(),1),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));}
- update(t,{x=.05,z=.2,y=.023,pose=poseAt(t)}={}){
-  const distance=distanceAt(t),speed=speedAt(t);
+ update(t,{x=.05,z=.2,y=.023,pose=poseAt(t),distance=distanceAt(t),speed=speedAt(t)}={}){
   for(const s of [-1,1]){
    const f=footAt(distance,s,speed),p=this.parts.get(s),hip=this.actor.toWorld(s*36,628+(pose.bob||0)*.5);
    const foot=new THREE.Vector3(x+s*.082,y+.028+f.lift,z-f.forward);
