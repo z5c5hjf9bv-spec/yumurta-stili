@@ -1,0 +1,91 @@
+name: Yumurta Render Turbo - 2.5.2 yön ve animasyon testi
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['stories/graphics-lab-v252/TURBO_TEST_REQUEST.txt']
+permissions:
+  contents: read
+env:
+  YUMURTA_CI: '1'
+  STORY: graphics-lab-v252
+jobs:
+  render:
+    name: 50 kare - parça ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependencies
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          npm install --prefix engine
+          node engine/tests/acting24.mjs
+          node engine/tests/camera25.mjs
+          node engine/tests/continuity26.mjs
+          node engine/tests/continuity252.mjs
+          node --check engine/src/house252.js
+          node --check engine/src/toon.js
+          node --check engine/src/house26.js
+          node --check engine/src/workshop25.js
+          node --check "stories/$STORY/story.js"
+      - name: Render and validate segment
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          set -euo pipefail
+          start=$((PART*50))
+          end=$((start+50))
+          mkdir -p turbo-output
+          (cd engine && node render.mjs "$STORY" --silent --start-frame="$start" --end-frame="$end" --scale=0.6666666666666666 --profile=final --preset=fast --crf=16 --name="part-$PART") 2>&1 | tee "turbo-output/render-$PART.log"
+          if grep -Ei 'PAGEERROR|Shader Error|VALIDATE_STATUS false|WebGL: INVALID' "turbo-output/render-$PART.log"; then exit 1; fi
+          cp "stories/$STORY/out/part-$PART.mp4" turbo-output/
+          python3 -c 'import sys; sys.path.insert(0,"engine"); from checkpoints import check; check(sys.argv[1],50,{"W":720,"H":1280,"FPS":30})' "turbo-output/part-$PART.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turbo-part-${{ matrix.part }}
+          path: turbo-output/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+  join:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: turbo-part-*
+          merge-multiple: true
+          path: segments
+      - name: Join and validate without re-encoding
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          mkdir -p output
+          python3 engine/tests/turbo_join.py segments output 6 50 Grafik_Lab_V252_Turbo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grafik-lab-v252-turbo-video
+          path: output/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
