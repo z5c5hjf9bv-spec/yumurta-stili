@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {rasterSize,quality33Look} from '../src/quality33.js';
+assert.deepEqual(rasterSize(720,1280,1.25),{W:720,H:1280,RW:900,RH:1600,factor:1.25});
+assert.deepEqual(rasterSize(720,1280),{W:720,H:1280,RW:720,RH:1280,factor:1});
+assert.deepEqual(rasterSize(1080,1920,1.25),{W:1080,H:1920,RW:1350,RH:2400,factor:1.25});
+for(const f of [0,.9,2.1,NaN,Infinity,'bad'])assert.throws(()=>rasterSize(720,1280,f));
+assert.throws(()=>rasterSize(720.5,1280,1));
+const look={coc:2.8,focus:2,range:8,blur:2,exposure:1.045,shadowDepth:.48,ao:.6,aa:true,ink:.15};
+const adjusted=quality33Look(look);
+assert.ok(Math.abs(adjusted.coc-2.1)<1e-10);
+assert.equal(look.coc,2.8);
+for(const k of Object.keys(look))if(k!=='coc')assert.equal(adjusted[k],look[k]);
+assert.equal(quality33Look({coc:.2}).coc,0);
+assert.ok(Math.abs(quality33Look({coc:4.2}).coc-3.5)<1e-10);
+console.log('3.3: internal 900x1600 raster, unchanged 720x1280 output, legacy 1x, focus pulse and retained lighting verified.');
