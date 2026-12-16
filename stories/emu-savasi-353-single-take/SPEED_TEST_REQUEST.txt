@@ -1,0 +1,1 @@
+Regression test: one continuous 10-second shot, zero cuts including former cut times 6.35 and 8.05. Strict no-cut policy, continuous motion and framing preflight, same graphics 300 frames 720x1280 30fps SSAA1.25 CRF14. Camera shake disabled. Silent.
