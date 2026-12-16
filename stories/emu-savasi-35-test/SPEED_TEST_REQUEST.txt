@@ -1,1 +1,3 @@
 Bounded 3.5 regression: first ten seconds of Emu War historical stylized story; 9 original articulated emus, planted feet, farmer weight shift and reaction, 4 shots. 300 frames, 10 x 30, 720x1280 at 30 fps, SSAA1.25 CRF14. Silent. Previous hair/lighting/physics regression tests retained.
+
+Retry: fixed Node Three.js resolution by moving the shared camera timeline to engine/src/emuCamera35.js; no regression checks removed.
