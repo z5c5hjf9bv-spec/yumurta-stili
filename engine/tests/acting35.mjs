@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {farmerMotion,farmerArm,farmerLeg,ACTOR_X,START_Z} from '../src/acting35.js';
 import {emuState,emuFoot} from '../src/emu35.js';
-import {shotAt} from '../../stories/emu-savasi-35-test/story.js';
+import {shotAt} from '../src/emuCamera35.js';
 const px=1.75/916,near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,JSON.stringify({a,b}));
 let prev=null,lastFeet=new Map(),maxShift=0;
 for(let i=0;i<=1200;i++){
