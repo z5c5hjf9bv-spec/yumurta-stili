@@ -124,3 +124,8 @@ Kullanıcı isteğiyle kontur sistemi ertelendi. `engine/src/shadows28.js`: sabi
 ### 3.5 Emu Savaşı açılış testi
 
 3.4.1 saç testi 5 dk 49 sn başarılı, kullanıcı onayladı. Kullanıcı önceki 1932 Emu Savaşı hikâyesinin ilk 10 saniyesini 3.5 animasyon testi olarak istedi. Yeni `acting35.js`: sabit boylu kollar/bacaklar, dünya koordinatlarında ayak basışı, ağırlık kayması, gövde bob ve baş eğimi, hazırlık/şaşkınlık hareketi; `emu35.js`: özgün prosedürel 3B emu, eklemli ayak basışı, boyun salınımı. 9 emu, buğday tarlası, çiftlik, 4 kamera planı; 3.4.1 saç, 3.3 SSAA1.25, 720x1280, CRF14, 30 fps. 1201 örnek animasyon testi. Stilize tarihî canlandırma, gerçekçi hayvan anatomisi henüz görsel olarak doğrulanmadı; parmak eklemleri ve çevre animasyonları henüz yok. 4.0 aşamasında Sarah anlatıcı, konumsal ortam sesleri, fizik olaylarına bağlı efektler, özgün sahne ritmine uyumlu arka plan müziği ve otomatik miksaj planlandı. Şimdiki test sessiz.
+
+
+### 3.5.1 Emu Savaşı kamera geçişi
+
+3.5 üçüncü denemede 3 dk 42 sn / 300 kare başarılı. Kullanıcı videoyu beğendi ancak kuşlardan çiftçiye ani kesmeyi düzeltmek istedi. `emuCamera351.js`: 1.5–4.3 sn boyunca quintic easing ile iki mevcut takip rotası arasında kesintisiz geçiş, orta noktada kamera yükselip geri açılır ve FOV 64°'ye yaklaşır, kuş ve çiftçi birlikte kadrajda; ardından mevcut çiftçi planına bağlanır. 2.8 sn köprü dışında eski planlar, animasyon, modeller ve ışık aynı. Matematiksel örnekleme yaklaşık 5.67 m/s ve 20°/s maksimum; testte hız, yön, uç nokta sürekliliği, kadraj ve diğer planların eşitliği kontrol edilir. 10 sn / 300 kare, SSAA1.25, CRF14, sessiz. Görsel onay bekleniyor. İlk geçiş dışındaki kesmeler değiştirilmedi.
