@@ -1,0 +1,1 @@
+Bounded camera regression: 2.8-second continuous bird-to-farmer bridge, original shots outside bridge, velocity and framing tests, 300 frames, 10 seconds, same world and animation, 720x1280 30fps SSAA1.25 CRF14. Silent.
