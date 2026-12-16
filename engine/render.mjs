@@ -30,9 +30,14 @@ page.on('pageerror', e => console.log('PAGEERROR', e.message));
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('CONSOLE', m.text()); });
 await page.setViewport({ width: 540, height: 960 });
 await page.goto(`http://127.0.0.1:${port}/engine/index.html?story=${story}&capture=1&scale=${scale}&profile=${profile}&ssaa=${ssaa}`, { waitUntil: 'load' });
-await page.waitForFunction(() => window.__ready, { timeout: 120000 });
+try {
+ await page.waitForFunction(() => window.__ready || window.__cameraFailure, { timeout: 120000 });
+ const failure=await page.evaluate(()=>window.__cameraFailure??null);
+ if(failure)throw Error('Camera preflight: '+failure);
+} catch(e) {await browser.close();server.close();throw e;}
 const meta = await page.evaluate(() => window.__meta);
 if (meta.SSAA !== ssaa || meta.RW !== Math.round(meta.W * ssaa) || meta.RH !== Math.round(meta.H * ssaa)) throw new Error('Unexpected internal raster size');
+if(meta.CAMERA) console.log('Camera354 validated:',JSON.stringify(meta.CAMERA));
 console.log(`Raster: ${meta.RW}x${meta.RH} -> ${meta.W}x${meta.H}, SSAA=${meta.SSAA}`);
 fs.mkdirSync(path.join(SD, 'audio'), { recursive: true });
 fs.writeFileSync(path.join(SD, 'audio', 'cues.json'), JSON.stringify({ DUR: meta.DUR, FPS: meta.FPS, W: meta.W, H: meta.H, cues: meta.CUES }, null, 1));
