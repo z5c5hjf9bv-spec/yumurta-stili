@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {Toon} from '../../engine/src/toon.js';
-import {smoother} from '../../engine/src/camera.js';
+import {shotAt} from '../../engine/src/emuCamera35.js';
 import {material,box,beam,wheat} from '../../engine/src/world2.js';
 import {surface31,scaleSurfaceUV} from '../../engine/src/surface31.js';
 import {daylight,landscape,naturalGrove} from '../../engine/src/environment22.js';
@@ -9,28 +9,9 @@ import {LOW_KEY} from '../../engine/src/lighting30.js';
 import {quality33Look} from '../../engine/src/quality33.js';
 import {cameraEffects,applyEffects} from '../../engine/src/cameraFx27.js';
 import {farmerMotion,farmerPose,NaturalLegs35,NaturalArms35,ACTOR_X,START_Z} from '../../engine/src/acting35.js';
-import {Emu35,emuState} from '../../engine/src/emu35.js';
+import {Emu35} from '../../engine/src/emu35.js';
 export const NAME='emu-savasi-35-test',DUR=10,FPS=30,CUES=[];
 let actor,legs,arms,contacts,birds,sunDirection;
-const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
-const lerp=(a,b,u)=>a+(b-a)*u;
-export function shotAt(t){
- const m=farmerMotion(t),b=emuState(t,0);
- if(t<2.65){
-  const u=smoother(t/2.65);
-  return {pos:vec(lerp(-.52,-.22,u),lerp(1.02,1.42,u),b.z-lerp(2.75,3.8,u)),look:vec(b.x+.26,1.05,b.z-.36),fov:48,blur:0};
- }
- if(t<6.35){
-  const u=smoother((t-2.65)/3.7);
-  return {pos:vec(m.x-lerp(.95,1.6,u),1.56,m.z-lerp(2.8,2.4,u)),look:vec(m.x+.16,1.04,m.z),fov:46,blur:0};
- }
- if(t<8.05){
-  const u=smoother((t-6.35)/1.7);
-  return {pos:vec(m.x-lerp(.95,.75,u),1.56,m.z-lerp(1.8,1.55,u)),look:vec(m.x+.08,1.39,m.z),fov:43,blur:0};
- }
- const u=smoother((t-8.05)/1.95);
- return {pos:vec(-2.2-u*.2,2.25+u*.90,-6.2-u*.6),look:vec(1.05,1.10,-1.7-u*.75),fov:50,blur:0};
-}
 export async function setup({scene,renderer}){
  const sky=daylight(scene,{seed:1932}),pmrem=new THREE.PMREMGenerator(renderer);
  scene.environment=pmrem.fromEquirectangular(sky).texture;scene.environmentIntensity=LOW_KEY.environment;pmrem.dispose();
