@@ -37,8 +37,9 @@ const ctx = { THREE, scene, cam, renderer, W, H, words: words.words, env, fps: s
 await story.setup(ctx);
 // New director-policy stories must pass deterministic camera preflight before any frame.
 // Legacy stories retain their approved camera behavior.
-if(story.CAMERA_POLICY==='director352'){
+if(['director352','director353'].includes(story.CAMERA_POLICY)){
  if(!(ctx.cameraDirector instanceof CameraDirector352))throw new Error('Camera policy requires ctx.cameraDirector');
+ if(story.CAMERA_POLICY==='director353'&&!ctx.cameraDirector.opt.noSameSetCuts&&!ctx.cameraDirector.opt.singleTake)throw new Error('Continuous camera policy must forbid same-set cuts');
  if(Math.abs(ctx.cameraDirector.opt.duration-story.DUR)>1e-8)throw new Error('Camera director duration must match story');
  if(Math.abs(ctx.cameraDirector.opt.aspect-W/H)>1e-8)throw new Error('Camera director aspect must match raster');
  const report=ctx.cameraDirector.assertValid();
