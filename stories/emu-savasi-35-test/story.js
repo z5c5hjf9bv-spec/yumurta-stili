@@ -29,7 +29,7 @@ export function shotAt(t){
   return {pos:vec(m.x-lerp(.95,.75,u),1.56,m.z-lerp(1.8,1.55,u)),look:vec(m.x+.08,1.39,m.z),fov:43,blur:0};
  }
  const u=smoother((t-8.05)/1.95);
- return {pos:vec(-3.1-u*.5,2.25+u*.90,-5.7-u*.6),look:vec(1.05,1.10,-1.7-u*.75),fov:50,blur:0};
+ return {pos:vec(-2.2-u*.2,2.25+u*.90,-6.2-u*.6),look:vec(1.05,1.10,-1.7-u*.75),fov:50,blur:0};
 }
 export async function setup({scene,renderer}){
  const sky=daylight(scene,{seed:1932}),pmrem=new THREE.PMREMGenerator(renderer);
@@ -37,6 +37,7 @@ export async function setup({scene,renderer}){
  renderer.shadowMap.type=THREE.PCFShadowMap;
  const earth=surface31('soil',{size:1024,seed:1932}),wood=surface31('wood',{size:512,seed:1933}),metal=surface31('metal',{size:512,seed:1934});
  landscape(scene,earth);
+ box(scene,6.6,.05,19,0,0,-2.5,earth);
  // Golden crop rows surrounding a trampled dirt corridor; all original geometry.
  for(const side of [-1,1])for(let row=0;row<5;row++)
   wheat(scene,{count:270,x:side*(3.65+row*1.35),z:-2,w:.95,d:19,seed:1932+row+side*23});
@@ -57,7 +58,7 @@ export async function setup({scene,renderer}){
  box(scene,.5,.5,.5,-5.9,.25,-6.8,wood);scaleSurfaceUV(scene);
  scene.add(new THREE.HemisphereLight('#d5eaff','#b5a080',LOW_KEY.ambient));
  const fill=new THREE.DirectionalLight('#c2ddff',LOW_KEY.fill);fill.position.set(6,5,-4);scene.add(fill);
- const sun=new THREE.DirectionalLight('#fff0ce',LOW_KEY.sun);sun.position.set(-5,9,5);sun.target.position.set(0,0,-2);scene.add(sun,sun.target);sunDirection=configureSunShadow(sun);
+ const sun=new THREE.DirectionalLight('#fff0ce',LOW_KEY.sun);sun.position.set(-5,9,5);sun.target.position.set(0,0,-2);scene.add(sun,sun.target);sun.castShadow=true;sunDirection=configureSunShadow(sun);
  actor=new Toon({height:1.75,cloth:'#998365',clothDark:'#64533e',trim:'#dbc393',buttons:'#d8c6a2',headW:278,headH:250,hair:'#3b354b',pocket:true,mustache:'#5c4a36'},scene);
  legs=new NaturalLegs35(scene,actor);arms=new NaturalArms35(scene,actor);contacts=new FootContactShadows(scene);actor.shadow.material.opacity=.16;
  birds=Array.from({length:9},(_,i)=>new Emu35(scene,i));
