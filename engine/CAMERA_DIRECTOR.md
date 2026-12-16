@@ -43,3 +43,7 @@ export function frame(t,{cam,THREE}) {
 ## Tests
 
 `node engine/tests/cameraDirector352.mjs`: two abstract subjects, blocking box, declared set transition, jump rejection, impossible route rejection, Emu comparison, deterministic random access. Use cloud CI; no phone rendering required.
+
+## 3.5.3 continuous camera policy
+
+New stories use `CAMERA_POLICY='director353'` and `noSameSetCuts:true`; same-set cuts throw even with a reason. `singleTake:true` forbids all cuts, including disconnected sets. Legacy director352 remains compatible. `blendTracks353(from,to,start,end)` in cameraTrack353.js smoothly joins absolute-time camera tracks (C2 for smooth inputs). `required(t,s)` can add full-timeline framing targets. All sampled transitions are validated before render; the policy does not repair arbitrary legacy callbacks, or validate unregistered dynamic meshes. For the Emu single-take comparison, camera shake is disabled and the entire 10-second route has zero cuts. 
