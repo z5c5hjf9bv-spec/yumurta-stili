@@ -1,0 +1,1 @@
+Bounded camera-director regression: shared automatic same-set bridge, solid obstacle detour, explicit cut and impossible path rejection, 120Hz preflight, identical Emu visual environment. 300 frames, 10 seconds, 720x1280 30fps SSAA1.25 CRF14. Silent. Previous tests retained.
