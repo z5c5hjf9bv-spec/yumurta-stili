@@ -8,7 +8,10 @@ import {blinkAt} from './toon.js';
 export const START_Z=3.0,ACTOR_X=-1.05,STRIDE=.83;
 const clamp=x=>Math.max(0,Math.min(1,x));
 export function farmerMotion(t){
- const u=clamp((t-2.65)/3.45),distance=3*STRIDE*smoother(u);
+ const u=clamp((t-2.65)/3.45);
+ // Evaluate the final half in complementary form to avoid overshoot at rest.
+ const progress=u<=.5?smoother(u):1-smoother(1-u);
+ const distance=3*STRIDE*progress;
  const speed=3*STRIDE*30*u*u*(1-u)*(1-u)/3.45;
  const moving=clamp(speed/.48),phase=distance/STRIDE*2*Math.PI;
  // Centre of mass shifts toward the stance leg; breathing remains during idle.
