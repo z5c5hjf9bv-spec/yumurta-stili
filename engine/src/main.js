@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Post } from './post.js';
 import { rasterSize } from './quality33.js';
+import { CameraDirector352 } from './cameraDirector352.js';
 import { groupWords, drawCaption } from './captions.js';
 
 const q = new URLSearchParams(location.search);
@@ -34,6 +35,15 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(50, W / H, .1, 400);
 const ctx = { THREE, scene, cam, renderer, W, H, words: words.words, env, fps: story.FPS || 30 };
 await story.setup(ctx);
+// New director-policy stories must pass deterministic camera preflight before any frame.
+// Legacy stories retain their approved camera behavior.
+if(story.CAMERA_POLICY==='director352'){
+ if(!(ctx.cameraDirector instanceof CameraDirector352))throw new Error('Camera policy requires ctx.cameraDirector');
+ if(Math.abs(ctx.cameraDirector.opt.duration-story.DUR)>1e-8)throw new Error('Camera director duration must match story');
+ if(Math.abs(ctx.cameraDirector.opt.aspect-W/H)>1e-8)throw new Error('Camera director aspect must match raster');
+ const report=ctx.cameraDirector.assertValid();
+ console.log('CameraDirector352 preflight:',JSON.stringify({samples:report.samples,maxSpeed:report.maxSpeed,maxTurn:report.maxTurn,maxZoom:report.maxZoom,bridges:ctx.cameraDirector.bridges.length,cuts:ctx.cameraDirector.cuts}));
+}
 // Only preview/draft uses smaller shadow maps; final output retains the original look.
 if (DRAFT) scene.traverse(o => {
   if (o.isLight && o.castShadow && o.shadow) {
